@@ -1,1133 +1,1873 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8"/>
-<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
-<title>Brot — Productivity Tracker</title>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
-<style>
-:root {
-  --bg: #f9fafb;
-  --bg2: #f3f4f6;
-  --surface: #ffffff;
-  --border: #e5e7eb;
-  --ink: #111827;
-  --ink2: #374151;
-  --ink3: #6b7280;
-  --ink4: #9ca3af;
-  --primary: #2563eb;
-  --primary-l: #eff6ff;
-  --primary-d: #1d4ed8;
-  --green: #16a34a;
-  --green-l: #f0fdf4;
-  --red: #dc2626;
-  --red-l: #fef2f2;
-  --amber: #d97706;
-  --amber-l: #fffbeb;
-  --purple: #7c3aed;
-  --purple-l: #f5f3ff;
-  --sh: 0 1px 3px rgba(0,0,0,.08);
-  --sh2: 0 4px 12px rgba(0,0,0,.08);
-  --sh3: 0 10px 28px rgba(0,0,0,.12);
-  --r: 12px;
-  --rs: 8px;
-}
-* { margin: 0; padding: 0; box-sizing: border-box; }
-body { font-family: 'Inter', system-ui, sans-serif; background: var(--bg); color: var(--ink); font-size: 14px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
-::-webkit-scrollbar { width: 4px; }
-::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
-input, select, textarea, button { font-family: inherit; }
-
-#authScreen {
-  min-height: 100vh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: linear-gradient(135deg, #eff6ff, #f9fafb 50%, #f5f3ff);
-  padding: 24px;
-}
-.auth-box {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 20px;
-  padding: 40px;
-  width: 100%;
-  max-width: 400px;
-  box-shadow: var(--sh3);
-  animation: slideUp .4s ease both;
-}
-@keyframes slideUp { from { opacity:0; transform: translateY(16px); } to { opacity:1; transform: none; } }
-.auth-brand { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
-.auth-brand-icon { width: 36px; height: 36px; background: var(--primary); border-radius: 10px; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 18px; }
-.auth-brand-name { font-size: 22px; font-weight: 700; letter-spacing: -.5px; }
-.auth-sub { color: var(--ink3); font-size: 13px; margin-bottom: 28px; }
-.tab-row { display: flex; background: var(--bg2); border-radius: var(--rs); padding: 3px; margin-bottom: 24px; gap: 3px; }
-.tab { flex: 1; padding: 8px; text-align: center; font-size: 13px; font-weight: 500; cursor: pointer; border-radius: 6px; transition: all .15s; color: var(--ink3); }
-.tab.active { background: var(--surface); color: var(--ink); font-weight: 600; box-shadow: var(--sh); }
-.field { margin-bottom: 14px; }
-.field label { display: block; font-size: 12px; font-weight: 600; color: var(--ink2); margin-bottom: 5px; }
-.field input, .field select, .field textarea {
-  width: 100%; padding: 10px 12px; border: 1.5px solid var(--border); border-radius: var(--rs);
-  font-size: 14px; color: var(--ink); background: var(--surface); outline: none; transition: border-color .15s, box-shadow .15s;
-}
-.field input:focus, .field select:focus, .field textarea:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(37,99,235,.1); }
-.field input::placeholder, .field textarea::placeholder { color: var(--ink4); }
-.field select option { background: #fff; }
-.field textarea { resize: vertical; min-height: 64px; }
-.err-box { background: var(--red-l); border: 1px solid #fecaca; border-radius: var(--rs); padding: 10px 12px; color: var(--red); font-size: 13px; margin-bottom: 14px; display: none; }
-.btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 10px 16px; border-radius: var(--rs); font-size: 14px; font-weight: 600; cursor: pointer; border: none; transition: all .15s; white-space: nowrap; }
-.btn-primary { background: var(--primary); color: #fff; width: 100%; padding: 11px; }
-.btn-primary:hover { background: var(--primary-d); box-shadow: 0 4px 12px rgba(37,99,235,.3); }
-.btn-primary:disabled { opacity: .6; cursor: not-allowed; }
-.spinner { width: 16px; height: 16px; border: 2px solid rgba(255,255,255,.35); border-top-color: #fff; border-radius: 50%; animation: spin .65s linear infinite; flex-shrink: 0; }
-@keyframes spin { to { transform: rotate(360deg); } }
-
-#app { display: none; min-height: 100vh; }
-.layout { display: flex; min-height: 100vh; }
-
-.sidebar {
-  width: 216px; background: var(--surface); border-right: 1px solid var(--border);
-  display: flex; flex-direction: column; padding: 18px 10px;
-  position: sticky; top: 0; height: 100vh; overflow-y: auto; flex-shrink: 0;
-}
-.brand { display: flex; align-items: center; gap: 9px; padding: 4px 8px; margin-bottom: 24px; }
-.brand-icon { width: 30px; height: 30px; background: var(--primary); border-radius: 8px; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 15px; flex-shrink: 0; }
-.brand-name { font-size: 17px; font-weight: 700; letter-spacing: -.4px; }
-.nav-sec { font-size: 10px; font-weight: 600; color: var(--ink4); text-transform: uppercase; letter-spacing: .08em; padding: 0 8px; margin: 14px 0 5px; }
-.nav-link { display: flex; align-items: center; gap: 9px; padding: 9px 10px; border-radius: var(--rs); cursor: pointer; transition: all .15s; color: var(--ink2); font-size: 13.5px; font-weight: 500; margin-bottom: 1px; }
-.nav-link:hover { background: var(--bg2); color: var(--ink); }
-.nav-link.active { background: var(--primary-l); color: var(--primary); font-weight: 600; }
-.nav-icon { font-size: 15px; flex-shrink: 0; width: 18px; text-align: center; }
-.nav-badge { margin-left: auto; background: var(--red); color: #fff; border-radius: 10px; font-size: 10px; font-weight: 700; padding: 1px 6px; min-width: 18px; text-align: center; }
-.sidebar-foot { margin-top: auto; padding: 12px 8px; border-top: 1px solid var(--border); }
-.user-row { display: flex; align-items: center; gap: 9px; }
-.avatar { width: 32px; height: 32px; background: linear-gradient(135deg, var(--primary), var(--purple)); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; color: #fff; flex-shrink: 0; }
-.u-info { flex: 1; min-width: 0; }
-.u-name { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.u-meta { font-size: 11px; color: var(--ink3); }
-.logout-btn { background: none; border: none; color: var(--ink4); cursor: pointer; padding: 5px; border-radius: 6px; font-size: 15px; transition: color .15s; flex-shrink: 0; }
-.logout-btn:hover { color: var(--red); }
-
-.main { flex: 1; padding: 28px 32px; overflow-y: auto; min-width: 0; }
-.page { display: none; }
-.page.active { display: block; animation: fadeIn .22s ease both; }
-@keyframes fadeIn { from { opacity:0; transform: translateY(8px); } to { opacity:1; transform: none; } }
-.page-top { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 22px; gap: 16px; flex-wrap: wrap; }
-.page-title { font-size: 22px; font-weight: 700; letter-spacing: -.5px; }
-.page-sub { font-size: 13px; color: var(--ink3); margin-top: 3px; }
-
-.stats-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 13px; margin-bottom: 22px; }
-.stat { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); padding: 18px 20px; box-shadow: var(--sh); transition: box-shadow .2s, transform .2s; cursor: default; }
-.stat:hover { box-shadow: var(--sh2); transform: translateY(-1px); }
-.stat-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
-.stat-label { font-size: 12px; font-weight: 500; color: var(--ink3); }
-.stat-icon { width: 32px; height: 32px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 15px; }
-.si-blue { background: var(--primary-l); } .si-amber { background: var(--amber-l); } .si-green { background: var(--green-l); } .si-purple { background: var(--purple-l); }
-.stat-val { font-size: 28px; font-weight: 700; letter-spacing: -1px; line-height: 1; }
-.sv-blue { color: var(--primary); } .sv-amber { color: var(--amber); } .sv-green { color: var(--green); } .sv-purple { color: var(--purple); }
-.stat-desc { font-size: 11px; color: var(--ink4); margin-top: 4px; }
-
-.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); box-shadow: var(--sh); }
-.sec-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
-.sec-title { font-size: 15px; font-weight: 600; }
-.btn-ghost { background: none; border: 1px solid var(--border); color: var(--ink2); padding: 7px 13px; border-radius: var(--rs); font-size: 12px; font-weight: 500; cursor: pointer; transition: all .15s; }
-.btn-ghost:hover { background: var(--bg2); }
-.btn-solid { background: var(--primary); color: #fff; padding: 8px 16px; border-radius: var(--rs); font-size: 13px; font-weight: 600; border: none; cursor: pointer; transition: all .15s; }
-.btn-solid:hover { background: var(--primary-d); }
-.pills { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
-.pill { padding: 5px 12px; border-radius: 20px; border: 1.5px solid var(--border); font-size: 12px; font-weight: 500; cursor: pointer; transition: all .15s; color: var(--ink2); background: var(--surface); }
-.pill:hover { border-color: var(--border); background: var(--bg2); }
-.pill.active { background: var(--primary); color: #fff; border-color: var(--primary); }
-.empty-state { text-align: center; padding: 40px; color: var(--ink3); }
-.empty-icon { font-size: 36px; margin-bottom: 8px; }
-.empty-state p { font-size: 13px; }
-
-.habit-item { display: flex; align-items: center; gap: 12px; padding: 13px 16px; border-bottom: 1px solid var(--border); transition: background .12s; }
-.habit-item:last-child { border-bottom: none; }
-.habit-item:hover { background: var(--bg); }
-.habit-item.done { opacity: .65; }
-.chk-circle { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--border); display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; font-size: 11px; transition: all .18s; }
-.chk-circle:hover { border-color: var(--green); }
-.habit-item.done .chk-circle { background: var(--green); border-color: var(--green); color: #fff; }
-.h-emoji { width: 34px; height: 34px; background: var(--bg2); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0; }
-.h-body { flex: 1; min-width: 0; }
-.h-name { font-size: 14px; font-weight: 500; }
-.habit-item.done .h-name { text-decoration: line-through; color: var(--ink3); }
-.h-meta { display: flex; align-items: center; gap: 8px; margin-top: 3px; }
-.h-streak { font-size: 12px; color: var(--amber); font-weight: 500; }
-.h-cat { font-size: 10px; color: var(--ink4); background: var(--bg2); padding: 2px 7px; border-radius: 4px; font-weight: 500; }
-.h-bar-wrap { width: 56px; }
-.h-bar { height: 3px; background: var(--bg2); border-radius: 3px; overflow: hidden; }
-.h-bar-fill { height: 100%; background: var(--green); border-radius: 3px; transition: width .4s ease; }
-.h-pct { font-size: 10px; color: var(--ink4); text-align: right; margin-top: 2px; }
-.icon-btn { background: none; border: none; color: var(--ink4); cursor: pointer; padding: 5px; border-radius: 6px; font-size: 13px; transition: all .15s; flex-shrink: 0; }
-.icon-btn:hover { background: var(--red-l); color: var(--red); }
-
-.task-item { display: flex; align-items: flex-start; gap: 12px; padding: 13px 16px; border-bottom: 1px solid var(--border); transition: background .12s; }
-.task-item:last-child { border-bottom: none; }
-.task-item:hover { background: var(--bg); }
-.task-item.done { opacity: .6; }
-.chk-sq { width: 18px; height: 18px; border-radius: 4px; border: 2px solid var(--border); display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; font-size: 10px; transition: all .18s; margin-top: 2px; }
-.chk-sq:hover { border-color: var(--primary); }
-.task-item.done .chk-sq { background: var(--primary); border-color: var(--primary); color: #fff; }
-.t-body { flex: 1; min-width: 0; }
-.t-title { font-size: 14px; font-weight: 500; }
-.task-item.done .t-title { text-decoration: line-through; color: var(--ink3); }
-.t-notes { font-size: 12px; color: var(--ink3); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.t-meta { display: flex; align-items: center; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
-.badge { font-size: 11px; font-weight: 500; padding: 2px 8px; border-radius: 4px; display: inline-flex; align-items: center; gap: 3px; }
-.b-high { background: var(--red-l); color: var(--red); }
-.b-medium { background: var(--amber-l); color: var(--amber); }
-.b-low { background: var(--green-l); color: var(--green); }
-.b-date { background: var(--bg2); color: var(--ink3); }
-.b-date.overdue { background: var(--red-l); color: var(--red); }
-.b-time { background: var(--primary-l); color: var(--primary); }
-
-.clock-trigger { display: flex; align-items: center; gap: 8px; padding: 9px 12px; border: 1.5px solid var(--border); border-radius: var(--rs); cursor: pointer; transition: all .15s; background: var(--bg); font-size: 13px; color: var(--ink2); font-weight: 500; margin-top: 6px; user-select: none; }
-.clock-trigger:hover { border-color: var(--primary); color: var(--primary); }
-.clock-trigger.has-time { border-color: var(--primary); background: var(--primary-l); color: var(--primary); }
-.clock-popup { display: none; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 20px; box-shadow: var(--sh3); margin-top: 8px; }
-.clock-popup.open { display: block; animation: slideUp .2s ease; }
-.clock-display { text-align: center; font-size: 28px; font-weight: 700; letter-spacing: -1px; color: var(--ink); margin-bottom: 10px; font-variant-numeric: tabular-nums; }
-.clock-display span { color: var(--primary); }
-.clock-tabs { display: flex; gap: 6px; justify-content: center; margin-bottom: 12px; }
-.clock-tab { padding: 5px 14px; border-radius: 20px; font-size: 12px; font-weight: 600; cursor: pointer; border: 1.5px solid var(--border); background: var(--surface); color: var(--ink3); transition: all .15s; }
-.clock-tab.active { background: var(--primary); color: #fff; border-color: var(--primary); }
-.ampm-row { display: flex; gap: 8px; justify-content: center; margin-bottom: 12px; }
-.ampm-btn { flex: 1; padding: 7px; border-radius: var(--rs); border: 1.5px solid var(--border); background: var(--surface); font-size: 13px; font-weight: 600; cursor: pointer; color: var(--ink3); transition: all .15s; }
-.ampm-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
-.clock-confirm { width: 100%; padding: 9px; background: var(--primary); color: #fff; border: none; border-radius: var(--rs); font-size: 13px; font-weight: 600; cursor: pointer; transition: all .15s; }
-.clock-confirm:hover { background: var(--primary-d); }
-.clock-clear { width: 100%; padding: 7px; background: none; color: var(--ink3); border: 1px solid var(--border); border-radius: var(--rs); font-size: 12px; font-weight: 500; cursor: pointer; margin-top: 6px; transition: all .15s; }
-.clock-clear:hover { color: var(--red); border-color: var(--red); }
-
-.focus-hero { background: var(--ink); border-radius: 16px; padding: 44px; text-align: center; color: #fff; margin-bottom: 18px; position: relative; overflow: hidden; }
-.focus-hero::before { content: ''; position: absolute; inset: 0; background: radial-gradient(circle at 20% 50%, rgba(37,99,235,.25), transparent 60%), radial-gradient(circle at 80% 50%, rgba(124,58,237,.15), transparent 60%); }
-.f-lbl { font-size: 11px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: rgba(255,255,255,.4); margin-bottom: 12px; position: relative; }
-.f-clock { font-size: 80px; font-weight: 700; letter-spacing: -4px; line-height: 1; color: #fff; position: relative; font-variant-numeric: tabular-nums; }
-.f-clock.active { color: #60a5fa; }
-.f-sub { font-size: 13px; color: rgba(255,255,255,.4); margin-top: 10px; margin-bottom: 28px; position: relative; }
-.f-btns { display: flex; gap: 10px; justify-content: center; position: relative; }
-.f-start { background: #2563eb; color: #fff; padding: 12px 28px; border-radius: var(--rs); font-size: 14px; font-weight: 600; border: none; cursor: pointer; transition: all .18s; }
-.f-start:hover { background: #1d4ed8; }
-.f-reset { background: rgba(255,255,255,.08); color: rgba(255,255,255,.7); padding: 12px 20px; border-radius: var(--rs); font-size: 14px; border: 1px solid rgba(255,255,255,.12); cursor: pointer; transition: all .18s; font-weight: 500; }
-.f-reset:hover { background: rgba(255,255,255,.14); }
-.mode-row { display: grid; grid-template-columns: repeat(4,1fr); gap: 10px; margin-bottom: 18px; }
-.mode-card { padding: 12px; border-radius: var(--rs); border: 1.5px solid var(--border); background: var(--surface); cursor: pointer; transition: all .15s; text-align: center; font-size: 13px; font-weight: 500; color: var(--ink2); }
-.mode-card:hover { border-color: var(--primary); color: var(--primary); }
-.mode-card.active { border-color: var(--primary); background: var(--primary-l); color: var(--primary); font-weight: 600; }
-.mode-card small { display: block; font-size: 11px; color: var(--ink4); margin-top: 2px; font-weight: 400; }
-.mode-card.active small { color: var(--primary); }
-.f-stats { display: grid; grid-template-columns: repeat(3,1fr); gap: 13px; }
-.f-stat { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); padding: 16px; text-align: center; box-shadow: var(--sh); }
-.f-stat-val { font-size: 26px; font-weight: 700; letter-spacing: -1px; color: var(--primary); }
-.f-stat-lbl { font-size: 11px; color: var(--ink3); margin-top: 3px; font-weight: 500; }
-
-.a-top { display: grid; grid-template-columns: repeat(3,1fr); gap: 13px; margin-bottom: 18px; }
-.a-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); padding: 20px; box-shadow: var(--sh); text-align: center; }
-.a-val { font-size: 36px; font-weight: 700; letter-spacing: -1.5px; }
-.a-lbl { font-size: 12px; color: var(--ink3); margin-top: 4px; font-weight: 500; }
-.a-sub { font-size: 11px; color: var(--ink4); margin-top: 5px; }
-.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
-.chart-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); padding: 18px; box-shadow: var(--sh); }
-.bars { display: flex; align-items: flex-end; gap: 7px; height: 90px; margin-top: 10px; }
-.bar-wrap { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; }
-.bar-col { width: 100%; border-radius: 4px 4px 0 0; background: var(--primary); min-height: 3px; transition: height .5s ease; opacity: .85; }
-.bar-col:hover { opacity: 1; }
-.bar-day { font-size: 10px; color: var(--ink4); font-weight: 500; }
-.insight-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); padding: 18px; box-shadow: var(--sh); }
-.insight { padding: 11px 13px; border-left: 3px solid; border-radius: 0 6px 6px 0; margin-bottom: 9px; background: var(--bg); }
-.insight:last-child { margin-bottom: 0; }
-.insight.good { border-color: var(--green); } .insight.warn { border-color: var(--amber); } .insight.info { border-color: var(--primary); }
-.insight-title { font-size: 13px; font-weight: 600; margin-bottom: 2px; }
-.insight-body { font-size: 12px; color: var(--ink2); line-height: 1.5; }
-.heat-wrap { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); padding: 18px; box-shadow: var(--sh); }
-.heat-days { display: grid; grid-template-columns: repeat(7,1fr); gap: 4px; margin-bottom: 4px; }
-.heat-day { font-size: 10px; color: var(--ink4); text-align: center; font-weight: 500; }
-.heat-grid { display: grid; grid-template-columns: repeat(7,1fr); gap: 4px; margin-top: 5px; }
-.h-cell { aspect-ratio: 1; border-radius: 3px; cursor: pointer; transition: transform .12s; }
-.h-cell:hover { transform: scale(1.3); z-index: 5; }
-.h0 { background: var(--bg2); } .h1 { background: #bbf7d0; } .h2 { background: #4ade80; } .h3 { background: #16a34a; } .h4 { background: #14532d; }
-
-.chat-fab { position: fixed; bottom: 28px; right: 28px; width: 54px; height: 54px; background: var(--primary); color: #fff; border: none; border-radius: 50%; font-size: 22px; cursor: pointer; box-shadow: 0 4px 20px rgba(37,99,235,.4); transition: all .2s; z-index: 800; display: flex; align-items: center; justify-content: center; }
-.chat-fab:hover { transform: scale(1.08); box-shadow: 0 6px 28px rgba(37,99,235,.5); }
-.chat-fab .bdot { position: absolute; top: 2px; right: 2px; width: 10px; height: 10px; background: #22c55e; border-radius: 50%; border: 2px solid #fff; }
-.chat-panel { position: fixed; bottom: 94px; right: 28px; width: 360px; height: 520px; background: var(--surface); border: 1px solid var(--border); border-radius: 20px; box-shadow: var(--sh3); display: flex; flex-direction: column; z-index: 800; transform: scale(.92) translateY(16px); opacity: 0; pointer-events: none; transition: all .25s cubic-bezier(.34,1.56,.64,1); }
-.chat-panel.open { transform: none; opacity: 1; pointer-events: all; }
-.chat-hdr { padding: 16px 18px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 10px; background: var(--primary); border-radius: 20px 20px 0 0; color: #fff; flex-shrink: 0; }
-.chat-av { width: 36px; height: 36px; background: rgba(255,255,255,.2); border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
-.chat-hi { flex: 1; }
-.chat-name { font-size: 14px; font-weight: 600; }
-.chat-status { font-size: 11px; color: rgba(255,255,255,.7); display: flex; align-items: center; gap: 4px; }
-.chat-status::before { content: ''; width: 6px; height: 6px; background: #22c55e; border-radius: 50%; display: inline-block; }
-.chat-close { background: none; border: none; color: rgba(255,255,255,.7); cursor: pointer; font-size: 18px; padding: 4px; border-radius: 6px; transition: all .15s; flex-shrink: 0; }
-.chat-close:hover { background: rgba(255,255,255,.15); color: #fff; }
-.chat-msgs { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
-.msg { max-width: 82%; animation: msgIn .2s ease; }
-@keyframes msgIn { from { opacity:0; transform: translateY(6px); } to { opacity:1; transform: none; } }
-.msg.user { align-self: flex-end; }
-.msg.bot { align-self: flex-start; }
-.msg-bubble { padding: 10px 13px; border-radius: 14px; font-size: 13px; line-height: 1.5; white-space: pre-wrap; word-break: break-word; }
-.msg.user .msg-bubble { background: var(--primary); color: #fff; border-radius: 14px 14px 2px 14px; }
-.msg.bot .msg-bubble { background: var(--bg2); color: var(--ink); border-radius: 14px 14px 14px 2px; }
-.msg-time { font-size: 10px; color: var(--ink4); margin-top: 3px; text-align: right; }
-.msg.bot .msg-time { text-align: left; }
-.typing-bubble { display: flex; gap: 4px; align-items: center; padding: 12px 14px; background: var(--bg2); border-radius: 14px 14px 14px 2px; width: 56px; }
-.typing-dot { width: 6px; height: 6px; background: var(--ink3); border-radius: 50%; animation: td 1.2s infinite ease; }
-.typing-dot:nth-child(2) { animation-delay: .2s; } .typing-dot:nth-child(3) { animation-delay: .4s; }
-@keyframes td { 0%,60%,100% { transform: translateY(0); } 30% { transform: translateY(-5px); } }
-.chat-suggs { padding: 10px 14px; display: flex; gap: 7px; flex-wrap: wrap; border-top: 1px solid var(--border); background: var(--bg); border-radius: 0 0 20px 20px; flex-shrink: 0; }
-.suggestion { padding: 7px 13px; background: var(--surface); color: var(--primary); border: 1.5px solid var(--primary-l); border-radius: 20px; font-size: 12px; font-weight: 500; cursor: pointer; transition: all .15s; white-space: nowrap; }
-.suggestion:hover { background: var(--primary); color: #fff; border-color: var(--primary); transform: translateY(-1px); }
-
-.overlay { position: fixed; inset: 0; background: rgba(0,0,0,.38); backdrop-filter: blur(3px); z-index: 900; display: flex; align-items: center; justify-content: center; padding: 24px; opacity: 0; pointer-events: none; transition: opacity .2s; }
-.overlay.open { opacity: 1; pointer-events: all; }
-.modal { background: var(--surface); border-radius: 16px; padding: 26px; width: 100%; max-width: 440px; box-shadow: var(--sh3); transform: scale(.97) translateY(8px); transition: transform .2s; }
-.overlay.open .modal { transform: none; }
-.modal-title { font-size: 18px; font-weight: 700; margin-bottom: 18px; letter-spacing: -.3px; }
-.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.emoji-grid { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 5px; }
-.em { width: 36px; height: 36px; border-radius: 7px; border: 1.5px solid var(--border); display: flex; align-items: center; justify-content: center; font-size: 17px; cursor: pointer; transition: all .12s; }
-.em:hover, .em.sel { border-color: var(--primary); background: var(--primary-l); }
-.modal-foot { display: flex; gap: 10px; margin-top: 20px; justify-content: flex-end; }
-.btn-cancel { background: none; border: 1px solid var(--border); color: var(--ink2); padding: 9px 18px; border-radius: var(--rs); font-size: 13px; font-weight: 500; cursor: pointer; transition: all .15s; }
-.btn-cancel:hover { background: var(--bg2); }
-.btn-submit { background: var(--primary); color: #fff; padding: 9px 20px; border-radius: var(--rs); font-size: 13px; font-weight: 600; border: none; cursor: pointer; transition: all .15s; }
-.btn-submit:hover { background: var(--primary-d); }
-
-#toasts { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); z-index: 1100; display: flex; flex-direction: column; gap: 8px; align-items: center; pointer-events: none; }
-.toast { background: var(--ink); color: #fff; padding: 10px 18px; border-radius: var(--rs); font-size: 13px; font-weight: 500; box-shadow: var(--sh3); animation: toastIn .25s ease; max-width: 320px; text-align: center; }
-.toast.ok { background: #166534; } .toast.err { background: #991b1b; }
-@keyframes toastIn { from { opacity:0; transform: translateY(10px); } to { opacity:1; transform: none; } }
-
-@media (max-width: 768px) {
-  .sidebar { position: fixed; bottom: 0; left: 0; right: 0; width: 100%; height: auto; flex-direction: row; border-right: none; border-top: 1px solid var(--border); padding: 8px 12px; z-index: 100; }
-  .brand, .nav-sec, .sidebar-foot, .nav-link span:not(.nav-icon):not(.nav-badge) { display: none; }
-  .main { padding: 16px; padding-bottom: 80px; }
-  .stats-grid { grid-template-columns: 1fr 1fr; }
-  .mode-row, .two-col, .a-top, .f-stats { grid-template-columns: 1fr 1fr; }
-  .chat-panel { width: calc(100vw - 32px); right: 16px; bottom: 80px; }
-  .chat-fab { bottom: 80px; }
-}
-</style>
-</head>
-<body>
-<div id="authScreen">
-  <div class="auth-box">
-    <div class="auth-brand"><div class="auth-brand-icon">⚡</div><div class="auth-brand-name">Brot</div></div>
-    <p class="auth-sub">Build habits. Crush tasks. Own your day.</p>
-    <div class="tab-row">
-      <div class="tab active" id="tabLogin" onclick="switchTab('login')">Sign In</div>
-      <div class="tab" id="tabReg" onclick="switchTab('register')">Create Account</div>
-    </div>
-    <div class="err-box" id="authErr"></div>
-    <div id="loginForm">
-      <div class="field"><label>Email</label><input type="email" id="lEmail" placeholder="you@example.com" autocomplete="off"/></div>
-      <div class="field"><label>Password</label><input type="password" id="lPass" placeholder="••••••••"/></div>
-      <button class="btn btn-primary" id="loginBtn" onclick="doLogin()">Sign In</button>
-    </div>
-    <div id="regForm" style="display:none">
-      <div class="field"><label>Full Name</label><input type="text" id="rName" placeholder="Your name"/></div>
-      <div class="field"><label>Email</label><input type="email" id="rEmail" placeholder="you@example.com"/></div>
-      <div class="field"><label>Password</label><input type="password" id="rPass" placeholder="Min 6 characters"/></div>
-      <button class="btn btn-primary" id="regBtn" onclick="doRegister()">Create Account</button>
-    </div>
-  </div>
-</div>
-
-<div id="app">
-  <div class="layout">
-    <nav class="sidebar">
-      <div class="brand"><div class="brand-icon">⚡</div><div class="brand-name">Brot</div></div>
-      <div class="nav-sec">Menu</div>
-      <div class="nav-link active" data-page="dashboard" onclick="goTo('dashboard')"><span class="nav-icon">🏠</span><span>Dashboard</span></div>
-      <div class="nav-link" data-page="habits" onclick="goTo('habits')"><span class="nav-icon">🔁</span><span>Habits</span><span class="nav-badge" id="hBadge" style="display:none">0</span></div>
-      <div class="nav-link" data-page="tasks" onclick="goTo('tasks')"><span class="nav-icon">✅</span><span>Tasks</span><span class="nav-badge" id="tBadge" style="display:none">0</span></div>
-      <div class="nav-link" data-page="focus" onclick="goTo('focus')"><span class="nav-icon">🎯</span><span>Focus</span></div>
-      <div class="nav-link" data-page="analytics" onclick="goTo('analytics')"><span class="nav-icon">📊</span><span>Analytics</span></div>
-      <div class="nav-link" data-page="mentor" onclick="goTo('mentor')"><span class="nav-icon">🤖</span><span>AI Mentor</span></div>
-      <div class="sidebar-foot">
-        <div class="user-row">
-          <div class="avatar" id="sAvatar">?</div>
-          <div class="u-info"><div class="u-name" id="sName">—</div><div class="u-meta" id="sMeta">0🔥 streak</div></div>
-          <button class="logout-btn" onclick="AuthAPI.logout()" title="Logout">⏻</button>
-        </div>
-      </div>
-    </nav>
-    <main class="main">
-      <div class="page active" id="page-dashboard">
-        <div class="page-top"><div><div class="page-title" id="dGreet">Good morning 👋</div><div class="page-sub" id="dDate"></div></div></div>
-        <div class="stats-grid">
-          <div class="stat"><div class="stat-top"><span class="stat-label">Today's Score</span><div class="stat-icon si-blue">⚡</div></div><div class="stat-val sv-blue" id="sScore">—</div><div class="stat-desc" id="sScoreD">out of 100</div></div>
-          <div class="stat"><div class="stat-top"><span class="stat-label">Streak</span><div class="stat-icon si-amber">🔥</div></div><div class="stat-val sv-amber" id="sStreak">—</div><div class="stat-desc">days in a row</div></div>
-          <div class="stat"><div class="stat-top"><span class="stat-label">Habits Done</span><div class="stat-icon si-green">🔁</div></div><div class="stat-val sv-green" id="sHabits">—</div><div class="stat-desc" id="sHabitsD">of 0 today</div></div>
-          <div class="stat"><div class="stat-top"><span class="stat-label">Tasks Done</span><div class="stat-icon si-purple">✅</div></div><div class="stat-val sv-purple" id="sTasks">—</div><div class="stat-desc" id="sTasksD">due today</div></div>
-        </div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
-          <div><div class="sec-header"><span class="sec-title">Today's Habits</span><button class="btn-ghost" onclick="goTo('habits')">View all</button></div><div class="card" id="dHabits"></div></div>
-          <div><div class="sec-header"><span class="sec-title">Pending Tasks</span><button class="btn-ghost" onclick="goTo('tasks')">View all</button></div><div class="card" id="dTasks"></div></div>
-        </div>
-      </div>
-
-      <div class="page" id="page-habits">
-        <div class="page-top"><div><div class="page-title">Habits</div><div class="page-sub">Build consistency, one day at a time</div></div><button class="btn-solid" onclick="openHabitModal()">+ New Habit</button></div>
-        <div class="pills" id="hPills">
-          <span class="pill active" onclick="filterH('all',this)">All</span>
-          <span class="pill" onclick="filterH('health',this)">🌿 Health</span>
-          <span class="pill" onclick="filterH('mind',this)">🧠 Mind</span>
-          <span class="pill" onclick="filterH('work',this)">💼 Work</span>
-        </div>
-        <div class="card" id="habitList"></div>
-      </div>
-
-      <div class="page" id="page-tasks">
-        <div class="page-top"><div><div class="page-title">Tasks</div><div class="page-sub">Stay on top of everything</div></div><button class="btn-solid" onclick="openTaskModal()">+ New Task</button></div>
-        <div class="pills" id="tPills">
-          <span class="pill active" onclick="filterT('all',this)">All</span>
-          <span class="pill" onclick="filterT('active',this)">Active</span>
-          <span class="pill" onclick="filterT('done',this)">Done</span>
-          <span class="pill" onclick="filterT('high',this)">🔴 High</span>
-          <span class="pill" onclick="filterT('medium',this)">🟡 Medium</span>
-          <span class="pill" onclick="filterT('low',this)">🟢 Low</span>
-        </div>
-        <div class="card" id="taskList"></div>
-      </div>
-
-      <div class="page" id="page-focus">
-        <div class="page-top"><div><div class="page-title">Focus Timer</div><div class="page-sub">Pomodoro technique for deep work</div></div></div>
-        <div class="focus-hero">
-          <div class="f-lbl" id="fLabel">READY</div>
-          <div class="f-clock" id="fClock">25:00</div>
-          <div class="f-sub" id="fSub">Pomodoro · 25 minutes</div>
-          <div class="f-btns"><button class="f-start" id="fBtn" onclick="fToggle()">▶ Start</button><button class="f-reset" onclick="fReset()">↺ Reset</button></div>
-        </div>
-        <div class="mode-row" id="modeRow">
-          <div class="mode-card active" onclick="setMode('pomodoro',this)">🍅 Pomodoro<small>25 min</small></div>
-          <div class="mode-card" onclick="setMode('short',this)">☕ Short Break<small>5 min</small></div>
-          <div class="mode-card" onclick="setMode('long',this)">🌿 Long Break<small>15 min</small></div>
-          <div class="mode-card" onclick="setMode('deep',this)">⚡ Deep Work<small>50 min</small></div>
-        </div>
-        <div class="f-stats">
-          <div class="f-stat"><div class="f-stat-val" id="fTotal">0</div><div class="f-stat-lbl">Total Sessions</div></div>
-          <div class="f-stat"><div class="f-stat-val" id="fMins">0</div><div class="f-stat-lbl">Minutes Focused</div></div>
-          <div class="f-stat"><div class="f-stat-val" id="fToday">0</div><div class="f-stat-lbl">Today's Sessions</div></div>
-        </div>
-      </div>
-
-      <div class="page" id="page-analytics">
-        <div class="page-top"><div><div class="page-title">Analytics</div><div class="page-sub">Your productivity insights</div></div></div>
-        <div class="a-top" id="aTop"></div>
-        <div class="two-col">
-          <div class="chart-card"><div class="sec-title">Weekly Completion</div><div class="bars" id="aBars"></div></div>
-          <div class="insight-card"><div class="sec-title" style="margin-bottom:10px">Insights</div><div id="aInsights"></div></div>
-        </div>
-        <div class="heat-wrap">
-          <div class="sec-title" style="margin-bottom:10px">28-Day Heatmap</div>
-          <div class="heat-days"><div class="heat-day">M</div><div class="heat-day">T</div><div class="heat-day">W</div><div class="heat-day">T</div><div class="heat-day">F</div><div class="heat-day">S</div><div class="heat-day">S</div></div>
-          <div class="heat-grid" id="aHeat"></div>
-          <div style="display:flex;align-items:center;gap:5px;margin-top:10px">
-            <span style="font-size:11px;color:var(--ink4)">Less</span>
-            <div style="width:11px;height:11px;border-radius:2px" class="h0"></div><div style="width:11px;height:11px;border-radius:2px" class="h1"></div><div style="width:11px;height:11px;border-radius:2px" class="h2"></div><div style="width:11px;height:11px;border-radius:2px" class="h3"></div><div style="width:11px;height:11px;border-radius:2px" class="h4"></div>
-            <span style="font-size:11px;color:var(--ink4)">More</span>
-          </div>
-        </div>
-      </div>
-
-      <div class="page" id="page-mentor">
-        <div class="page-top"><div><div class="page-title">AI Mentor</div><div class="page-sub">Your personal productivity coach</div></div></div>
-        <div style="background:var(--surface);border:1px solid var(--border);border-radius:20px;box-shadow:var(--sh2);display:flex;flex-direction:column;height:600px">
-          <div style="padding:18px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px;background:linear-gradient(135deg,var(--primary),#4f46e5);border-radius:20px 20px 0 0">
-            <div style="width:42px;height:42px;background:rgba(255,255,255,.2);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0">🤖</div>
-            <div><div style="font-size:15px;font-weight:700;color:#fff">Brot Mentor</div><div style="font-size:12px;color:rgba(255,255,255,.7);display:flex;align-items:center;gap:5px"><span style="width:7px;height:7px;background:#22c55e;border-radius:50%;display:inline-block"></span>Powered by your data</div></div>
-          </div>
-          <div style="flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:10px" id="pageChat"></div>
-          <div style="padding:10px 16px;display:flex;gap:6px;flex-wrap:wrap;border-top:1px solid var(--border);background:var(--bg);border-radius:0 0 20px 20px" id="pageSugg"></div>
-        </div>
-      </div>
-    </main>
-  </div>
-</div>
-
-<button class="chat-fab" id="chatFab" onclick="toggleChat()"><span id="chatFabIcon">🤖</span><div class="bdot"></div></button>
-<div class="chat-panel" id="chatPanel">
-  <div class="chat-hdr">
-    <div class="chat-av">🤖</div>
-    <div class="chat-hi"><div class="chat-name" id="chatName">Brot Mentor</div><div class="chat-status" id="chatStatus">Online · Knows your data</div></div>
-    <button class="chat-close" onclick="toggleChat()">✕</button>
-  </div>
-  <div class="chat-msgs" id="chatMsgs"></div>
-  <div class="chat-suggs" id="chatSuggs"></div>
-</div>
-
-<div class="overlay" id="overlay" onclick="closeOut(event)">
-  <div class="modal"><div class="modal-title" id="mTitle"></div><div id="mBody"></div></div>
-</div>
-<div id="toasts"></div>
-<script src="/js/api.js"></script>
-<script>
-const S = {
-  habits: [], tasks: [], analytics: null,
-  sessions: { sessions: [], totalMinutes: 0, totalSessions: 0 },
-  hFilter: 'all', tFilter: 'all', emoji: '⚡',
-  clockHr: 12, clockMin: 0, clockAmpm: 'AM', clockMode: 'hour', clockOpen: false,
-  chatOpen: false
-};
-
-async function boot() {
-  if (!Auth.isLoggedIn()) return showAuth();
-  try { await AuthAPI.me(); showApp(); await loadAll(); }
-  catch { Auth.clear(); showAuth(); }
-}
-
-function showAuth() {
-  document.getElementById('authScreen').style.display = 'flex';
-  document.getElementById('app').style.display = 'none';
-  // show guide bot on login screen
-  document.getElementById('chatFab').style.display = 'flex';
-  document.getElementById('chatFab').title = 'AI Mentor';
-  document.getElementById('chatFabIcon').textContent = '🤖';
-  document.getElementById('chatMsgs').innerHTML = '';
-  document.getElementById('chatSuggs').innerHTML = '';
-  document.getElementById('chatFab').title = 'Need help?';
-  document.getElementById('chatFabIcon').textContent = '❓';
-  showLoginGuide();
-}
-
-function showApp() {
-  document.getElementById('authScreen').style.display = 'none';
-  document.getElementById('app').style.display = 'block';
-  document.getElementById('chatFab').style.display = 'flex';
-  document.getElementById('chatFab').title = 'AI Mentor';
-  document.getElementById('chatFabIcon').textContent = '🤖';
-  document.getElementById('chatMsgs').innerHTML = '';
-  document.getElementById('chatSuggs').innerHTML = '';
-  const u = Auth.getUser();
-  if (u) {
-    document.getElementById('sAvatar').textContent = u.name[0].toUpperCase();
-    document.getElementById('sName').textContent = u.name;
-    document.getElementById('sMeta').textContent = `${u.streak || 0}🔥 streak`;
-  }
-  setHeader();
-}
-
-async function loadAll() {
-  try {
-    const [h, t, a, ss] = await Promise.all([HabitsAPI.getAll(), TasksAPI.getAll(), AnalyticsAPI.get(), SessionsAPI.getAll()]);
-    S.habits = h.habits; S.tasks = t.tasks; S.analytics = a; S.sessions = ss;
-    renderAll();
-    setTimeout(() => sendWelcome(), 600);
-  } catch (e) { toast(e.message, 'err'); }
-}
-
-function renderAll() { renderDash(); renderHabits(); renderTasks(); renderAnalytics(); renderFStats(); updateBadges(); }
-
-function switchTab(t) {
-  document.getElementById('loginForm').style.display = t === 'login' ? 'block' : 'none';
-  document.getElementById('regForm').style.display = t === 'register' ? 'block' : 'none';
-  document.getElementById('tabLogin').classList.toggle('active', t === 'login');
-  document.getElementById('tabReg').classList.toggle('active', t === 'register');
-  document.getElementById('authErr').style.display = 'none';
-}
-
-async function doLogin() {
-  const btn = document.getElementById('loginBtn');
-  const e = document.getElementById('lEmail').value.trim(), p = document.getElementById('lPass').value;
-  if (!e || !p) return showErr('Fill in all fields');
-  btn.disabled = true; btn.innerHTML = '<div class="spinner"></div>';
-  try { await AuthAPI.login(e, p); showApp(); await loadAll(); }
-  catch (err) { showErr(err.message); }
-  finally { btn.disabled = false; btn.innerHTML = 'Sign In'; }
-}
-
-async function doRegister() {
-  const btn = document.getElementById('regBtn');
-  const n = document.getElementById('rName').value.trim(), e = document.getElementById('rEmail').value.trim(), p = document.getElementById('rPass').value;
-  if (!n || !e || !p) return showErr('Fill in all fields');
-  if (p.length < 6) return showErr('Password must be at least 6 characters');
-  btn.disabled = true; btn.innerHTML = '<div class="spinner"></div>';
-  try { await AuthAPI.register(n, e, p); showApp(); await loadAll(); toast(`Welcome, ${n}! 🎉`, 'ok'); }
-  catch (err) { showErr(err.message); }
-  finally { btn.disabled = false; btn.innerHTML = 'Create Account'; }
-}
-
-function showErr(m) { const el = document.getElementById('authErr'); el.textContent = m; el.style.display = 'block'; }
-document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.getElementById('authScreen')?.style.display !== 'none') { if (document.getElementById('loginForm').style.display !== 'none') doLogin(); else doRegister(); } });
-
-function goTo(pg) {
-  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
-  document.querySelectorAll('.nav-link').forEach(n => n.classList.remove('active'));
-  document.getElementById('page-' + pg).classList.add('active');
-  document.querySelector(`[data-page="${pg}"]`)?.classList.add('active');
-  if (pg === 'analytics') renderAnalytics();
-  if (pg === 'focus') renderFStats();
-  if (pg === 'mentor') { if (!document.getElementById('pageChat').children.length) sendWelcome(); }
-}
-
-function setHeader() {
-  const h = new Date().getHours(), u = Auth.getUser();
-  const g = h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
-  const em = h < 12 ? '☀️' : h < 17 ? '⚡' : '🌙';
-  document.getElementById('dGreet').textContent = `${g}, ${u?.name?.split(' ')[0] || ''} ${em}`;
-  document.getElementById('dDate').textContent = new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
-}
-
-function renderDash() {
-  const a = S.analytics?.summary;
-  if (a) {
-    document.getElementById('sScore').textContent = a.todayScore ?? '—';
-    document.getElementById('sStreak').textContent = a.currentStreak ?? '—';
-    document.getElementById('sHabits').textContent = a.doneToday ?? '—';
-    document.getElementById('sHabitsD').textContent = `of ${a.totalHabits} today`;
-    // Tasks stat card — today's tasks only
-    const todayDone = a.tasksDueTodayDone ?? 0;
-    const todayTotal = a.tasksDueToday ?? 0;
-    document.getElementById('sTasks').textContent = `${todayDone}/${todayTotal}`;
-    document.getElementById('sTasksD').textContent = 'due today';
-
-    // Score card — habits + today tasks only
-    document.getElementById('sScoreD').textContent = `habits ${a.doneToday}/${a.totalHabits} · tasks ${todayDone}/${todayTotal}`;
-  }
-  const hEl = document.getElementById('dHabits');
-  hEl.innerHTML = S.habits.slice(0, 4).length ? S.habits.slice(0, 4).map(habitHTML).join('') : `<div class="empty-state"><div class="empty-icon">🌱</div><p>No habits yet</p></div>`;
-  const tEl = document.getElementById('dTasks');
-  const pend = S.tasks.filter(t => !t.done).slice(0, 4);
-  tEl.innerHTML = pend.length ? pend.map(taskHTML).join('') : `<div class="empty-state"><div class="empty-icon">🎉</div><p>All tasks done!</p></div>`;
-}
-
-function habitHTML(h) {
-  const pct = Math.min(100, Math.round((h.completions?.length || 0) / Math.max(h.targetDays, 1) * 100));
-  return `<div class="habit-item ${h.doneToday ? 'done' : ''}">
-    <div class="chk-circle" onclick="toggleHabit('${h.id}')">${h.doneToday ? '✓' : ''}</div>
-    <div class="h-emoji">${h.icon}</div>
-    <div class="h-body">
-      <div class="h-name">${h.name}</div>
-      <div class="h-meta"><span class="h-streak">🔥 ${h.streak}d streak</span><span class="h-cat">${h.category}</span></div>
-    </div>
-    <div class="h-bar-wrap"><div class="h-bar"><div class="h-bar-fill" style="width:${pct}%"></div></div><div class="h-pct">${pct}%</div></div>
-    <button class="icon-btn" onclick="delHabit('${h.id}')">🗑</button>
-  </div>`;
-}
-
-function renderHabits() {
-  const el = document.getElementById('habitList');
-  const f = S.hFilter === 'all' ? S.habits : S.habits.filter(h => h.category === S.hFilter);
-  el.innerHTML = f.length ? f.map(habitHTML).join('') : `<div class="empty-state"><div class="empty-icon">🔁</div><p>No habits. Add one!</p></div>`;
-}
-
-async function toggleHabit(id) {
-  try {
-    const r = await HabitsAPI.complete(id);
-    const i = S.habits.findIndex(h => h.id === id);
-    if (i !== -1) S.habits[i] = r.habit;
-    renderHabits(); renderDash();
-    AnalyticsAPI.get().then(a => { S.analytics = a; renderDash(); updateBadges(); });
-    toast(r.habit.doneToday ? `✓ ${r.habit.name} done!` : `Undone`, r.habit.doneToday ? 'ok' : '');
-  } catch (e) { toast(e.message, 'err'); }
-}
-
-async function delHabit(id) {
-  if (!confirm('Delete this habit?')) return;
-  try { await HabitsAPI.delete(id); S.habits = S.habits.filter(h => h.id !== id); renderHabits(); renderDash(); updateBadges(); toast('Habit deleted'); }
-  catch (e) { toast(e.message, 'err'); }
-}
-
-function filterH(f, el) { S.hFilter = f; document.querySelectorAll('#hPills .pill').forEach(p => p.classList.remove('active')); el.classList.add('active'); renderHabits(); }
-
-function taskHTML(t) {
-  const over = t.dueDate && !t.done && new Date(t.dueDate) < new Date();
-  const tStr = t.dueTime ? `<span class="badge b-time">🕐 ${fmt12(t.dueTime)}</span>` : '';
-  const dStr = t.dueDate ? `<span class="badge b-date ${over ? 'overdue' : ''}">📅 ${fmtDate(t.dueDate)}</span>` : '';
-  return `<div class="task-item ${t.done ? 'done' : ''}">
-    <div class="chk-sq" onclick="toggleTask('${t.id}',${!t.done})">${t.done ? '✓' : ''}</div>
-    <div class="t-body">
-      <div class="t-title">${t.title}</div>
-      ${t.notes ? `<div class="t-notes">${t.notes}</div>` : ''}
-      <div class="t-meta"><span class="badge b-${t.priority}">${t.priority}</span>${dStr}${tStr}</div>
-    </div>
-    <button class="icon-btn" onclick="delTask('${t.id}')">🗑</button>
-  </div>`;
-}
-
-function renderTasks() {
-  const el = document.getElementById('taskList');
-  let f = S.tasks;
-  if (S.tFilter === 'active') f = f.filter(t => !t.done);
-  else if (S.tFilter === 'done') f = f.filter(t => t.done);
-  else if (['high', 'medium', 'low'].includes(S.tFilter)) f = f.filter(t => t.priority === S.tFilter);
-  const prioW = { high: 0, medium: 1, low: 2 };
-
-  function taskScore(t) {
-    if (t.done) return 9999;
-    let score = prioW[t.priority] * 10;
-    if (t.dueDate) {
-      const now = new Date();
-      const due = new Date(t.dueDate);
-      const diffDays = Math.ceil((due - now) / (1000 * 60 * 60 * 24));
-      if (diffDays < 0) score -= 20;       // overdue — highest urgency
-      else if (diffDays === 0) score -= 8;  // due today
-      else if (diffDays === 1) score -= 4;  // due tomorrow
-      else if (diffDays <= 3) score -= 2;   // due this week
-    }
-    return score;
-  }
-
-  f.sort((a, b) => taskScore(a) - taskScore(b));
-  el.innerHTML = f.length ? f.map(taskHTML).join('') : `<div class="empty-state"><div class="empty-icon">📋</div><p>No tasks. Add one!</p></div>`;
-}
-
-async function toggleTask(id, done) {
-  try {
-    const r = await TasksAPI.toggle(id, done);
-    const i = S.tasks.findIndex(t => t.id === id);
-    if (i !== -1) S.tasks[i] = r.task;
-    renderTasks(); renderDash(); updateBadges();
-    if (done) toast('✓ Task complete!', 'ok');
-  } catch (e) { toast(e.message, 'err'); }
-}
-
-async function delTask(id) {
-  if (!confirm('Delete this task?')) return;
-  try { await TasksAPI.delete(id); S.tasks = S.tasks.filter(t => t.id !== id); renderTasks(); renderDash(); updateBadges(); toast('Task deleted'); }
-  catch (e) { toast(e.message, 'err'); }
-}
-
-function filterT(f, el) { S.tFilter = f; document.querySelectorAll('#tPills .pill').forEach(p => p.classList.remove('active')); el.classList.add('active'); renderTasks(); }
-
-function renderAnalytics() {
-  const a = S.analytics; if (!a) return;
-  const s = a.summary;
-  document.getElementById('aTop').innerHTML = `
-    <div class="a-card">
-      <svg width="80" height="80" style="margin:0 auto;display:block">
-        <circle cx="40" cy="40" r="34" fill="none" stroke="var(--bg2)" stroke-width="6"/>
-        <circle cx="40" cy="40" r="34" fill="none" stroke="var(--primary)" stroke-width="6"
-          stroke-dasharray="214" stroke-dashoffset="${214 - (214 * s.completionRate / 100)}"
-          stroke-linecap="round" transform="rotate(-90 40 40)"/>
-        <text x="40" y="37" text-anchor="middle" font-family="Inter,sans-serif" font-weight="700" font-size="14" fill="var(--ink)">${s.completionRate}%</text>
-        <text x="40" y="51" text-anchor="middle" font-family="Inter,sans-serif" font-size="8" fill="var(--ink3)">TODAY</text>
-      </svg>
-      <div class="a-lbl">Habit Completion</div>
-      <div class="a-sub">${s.doneToday} of ${s.totalHabits} habits</div>
-    </div>
-    <div class="a-card"><div class="a-val" style="color:var(--amber)">${s.currentStreak}</div><div class="a-lbl">Day Streak 🔥</div>${s.bestHabit ? `<div class="a-sub">Best: ${s.bestHabit.name} (${s.bestHabit.streak}d)</div>` : ''}</div>
-    <div class="a-card">
-      <div class="a-val" style="color:var(--primary)">${s.todayScore}</div>
-      <div class="a-lbl">Today's Score</div>
-      <div class="a-sub">habits: ${s.doneToday}/${s.totalHabits}</div>
-      <div class="a-sub" style="margin-top:2px">today's tasks: ${s.tasksDueTodayDone}/${s.tasksDueToday}</div>
-    </div>`;
-  const mx = Math.max(...a.weeklyData.map(d => d.rate), 1);
-  document.getElementById('aBars').innerHTML = a.weeklyData.map(d => `<div class="bar-wrap"><div class="bar-col" style="height:${(d.rate / mx) * 84}px" title="${d.label}: ${d.rate}%"></div><div class="bar-day">${d.label}</div></div>`).join('');
-  document.getElementById('aHeat').innerHTML = a.heatmap.map(d => {
-    const pct = d.pct || 0;
-    const lv = pct === 0 ? 0 : pct <= 25 ? 1 : pct <= 50 ? 2 : pct <= 75 ? 3 : 4;
-    const habitStr = `habits: ${d.habitsCount}/${d.habitsTotal}`;
-    const taskStr = d.tasksTotal > 0 ? ` | tasks: ${d.tasksDone}/${d.tasksTotal}` : '';
-    const label = `${d.date} — ${habitStr}${taskStr} (${pct}%)`;
-    return `<div class="h-cell h${lv}" title="${label}"></div>`;
-  }).join('');
-  document.getElementById('aInsights').innerHTML = genInsights(s, a.weeklyData).map(i => `<div class="insight ${i.t}"><div class="insight-title">${i.title}</div><div class="insight-body">${i.body}</div></div>`).join('');
-}
-
-function genInsights(s, w) {
-  const ins = [];
-  if (s.currentStreak >= 7) ins.push({ t: 'good', title: '🔥 Great Streak!', body: `${s.currentStreak} days in a row. Keep going!` });
-  else if (s.currentStreak > 0) ins.push({ t: 'info', title: `🌱 ${s.currentStreak}-Day Streak`, body: '21 days makes it automatic.' });
-  else ins.push({ t: 'warn', title: '🔔 No Streak Yet', body: 'Complete one habit to get started.' });
-  if (s.completionRate === 100) ins.push({ t: 'good', title: '🏆 Perfect Day!', body: 'All habits done. Outstanding!' });
-  else if (s.completionRate >= 60) ins.push({ t: 'info', title: '⚡ Good Progress', body: `${s.completionRate}% done. Finish strong!` });
-  else if (s.totalHabits > 0) ins.push({ t: 'warn', title: '⚠ Behind Today', body: `Only ${s.completionRate}% done. Try one more now.` });
-  const best = [...w].sort((a, b) => b.rate - a.rate)[0];
-  if (best?.rate > 0) ins.push({ t: 'info', title: '📊 Peak Day', body: `Best this week: ${best.label} at ${best.rate}%.` });
-  if (s.tasksCompleted > 0) ins.push({ t: 'good', title: '✅ Tasks Moving', body: `${s.tasksCompleted} done, ${s.totalTasks - s.tasksCompleted} remaining.` });
-  return ins;
-}
-
-const FM = { pomodoro: { lbl: 'Pomodoro · 25 minutes', mins: 25 }, short: { lbl: 'Short Break · 5 minutes', mins: 5 }, long: { lbl: 'Long Break · 15 minutes', mins: 15 }, deep: { lbl: 'Deep Work · 50 minutes', mins: 50 } };
-let FS = { running: false, secs: 25 * 60, mode: 'pomodoro', iv: null, todaySess: 0 };
-
-function setMode(m, el) {
-  if (FS.running) return;
-  FS.mode = m;
-  FS.secs = FM[m].mins * 60;
-  document.querySelectorAll('.mode-card').forEach(c => c.classList.remove('active'));
-  el.classList.add('active');
-  tickClock();
-  document.getElementById('fSub').textContent = FM[m].lbl;
-  document.getElementById('fLabel').textContent = 'READY';
-  document.getElementById('fBtn').textContent = '▶ Start';
-  document.getElementById('fClock').classList.remove('active');
-}
-
-function fToggle() {
-  if (FS.running) {
-    clearInterval(FS.iv); FS.running = false;
-    document.getElementById('fBtn').textContent = '▶ Resume';
-    document.getElementById('fClock').classList.remove('active');
-    document.getElementById('fLabel').textContent = 'PAUSED';
-  } else {
-    FS.running = true;
-    document.getElementById('fBtn').textContent = '⏸ Pause';
-    document.getElementById('fClock').classList.add('active');
-    document.getElementById('fLabel').textContent = 'FOCUS MODE';
-    document.getElementById('modeRow').style.opacity = '0.4';
-    document.getElementById('modeRow').style.pointerEvents = 'none';
-    FS.iv = setInterval(async () => {
-      FS.secs--; tickClock();
-      if (FS.secs <= 0) {
-        clearInterval(FS.iv); FS.running = false;
-        document.getElementById('fBtn').textContent = '▶ Start';
-        document.getElementById('fClock').classList.remove('active');
-        document.getElementById('modeRow').style.opacity = '';
-        document.getElementById('modeRow').style.pointerEvents = '';
-        const isFocus = FS.mode === 'pomodoro' || FS.mode === 'deep';
-        if (isFocus) {
-          FS.todaySess++;
-          document.getElementById('fLabel').textContent = 'SESSION DONE ✅';
-          toast(`🎯 ${FM[FS.mode].lbl} complete! Take a short break.`, 'ok');
-          try { await SessionsAPI.log(FM[FS.mode].mins, FS.mode); S.sessions = await SessionsAPI.getAll(); renderFStats(); } catch {}
-        } else {
-          document.getElementById('fLabel').textContent = 'BREAK OVER ☕';
-          toast('Break done! Start your next focus session.', 'ok');
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Her Little Universe — Personal Sanctuary</title>
+  <!-- Google Fonts: Playfair Display (Soft Serif) & Nunito (Clean Readable Sans) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&display=swap" rel="stylesheet">
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            sage: { DEFAULT: '#8FA88B', light: '#DCE6D8', dark: '#6E886A' },
+            cream: { DEFAULT: '#FDFBF7', warm: '#F6F1E7', dark: '#EBE3D3' },
+            butter: { DEFAULT: '#F7E29B', dark: '#E8C55A' },
+            peach: { DEFAULT: '#F2C4B3', dark: '#E09F87' },
+            lavender: { DEFAULT: '#DCD3EA', dark: '#B8A6D9' },
+            espresso: { DEFAULT: '#4A3F35', muted: '#7A6B5D' }
+          },
+          fontFamily: {
+            serif: ['"Playfair Display"', 'Georgia', 'serif'],
+            sans: ['"Nunito"', 'system-ui', 'sans-serif']
+          }
         }
       }
-    }, 1000);
-  }
-}
+    }
+  </script>
+  <style>
+    :root {
+      --bg-cream: #FDFBF7;
+      --bg-warm: #F6F1E7;
+      --sage: #8FA88B;
+      --sage-light: #DCE6D8;
+      --butter: #F7E29B;
+      --peach: #F2C4B3;
+      --lavender: #DCD3EA;
+      --espresso: #4A3F35;
+    }
 
-function fReset() {
-  clearInterval(FS.iv); FS.running = false; FS.secs = FM[FS.mode].mins * 60;
-  tickClock(); document.getElementById('fBtn').textContent = '▶ Start';
-  document.getElementById('fClock').classList.remove('active');
-  document.getElementById('fLabel').textContent = 'READY';
-  document.getElementById('modeRow').style.opacity = '';
-  document.getElementById('modeRow').style.pointerEvents = '';
-}
+    body {
+      background-color: var(--bg-cream);
+      color: var(--espresso);
+      font-family: 'Nunito', sans-serif;
+      background-image: radial-gradient(rgba(143, 168, 139, 0.08) 1px, transparent 1px);
+      background-size: 24px 24px;
+      overflow-x: hidden;
+    }
 
-function tickClock() {
-  const m = String(Math.floor(FS.secs / 60)).padStart(2, '0'), s = String(FS.secs % 60).padStart(2, '0');
-  document.getElementById('fClock').textContent = `${m}:${s}`;
-}
+    h1, h2, h3, .font-serif {
+      font-family: 'Playfair Display', serif;
+    }
 
-function renderFStats() {
-  const today = new Date().toDateString();
-  // only count actual focus sessions (pomodoro/deep) — not breaks
-  const focusSessions = S.sessions.sessions.filter(s =>
-    (s.type === 'pomodoro' || s.type === 'deep') &&
-    new Date(s.completedAt).toDateString() === today
-  );
-  document.getElementById('fTotal').textContent = S.sessions.totalSessions;
-  document.getElementById('fMins').textContent = S.sessions.totalMinutes;
-  document.getElementById('fToday').textContent = focusSessions.length;
-}
+    /* Custom soft scrollbar */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #F6F1E7; }
+    ::-webkit-scrollbar-thumb { background: #C8D5C5; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #8FA88B; }
 
-function buildClockSVG(id) {
-  const c = document.getElementById(id); if (!c) return;
-  const isHr = S.clockMode === 'hour';
-  const nums = isHr ? [12,1,2,3,4,5,6,7,8,9,10,11] : [0,5,10,15,20,25,30,35,40,45,50,55];
-  const val = isHr ? S.clockHr : S.clockMin;
-  const angle = isHr ? (val % 12 / 12) * 360 : (val / 60) * 360;
-  const hLen = isHr ? 55 : 68;
-  const rad = (angle - 90) * Math.PI / 180;
-  const hx = 90 + hLen * Math.cos(rad), hy = 90 + hLen * Math.sin(rad);
-  let ns = '';
-  nums.forEach((n, i) => {
-    const a = (i / 12 * 360 - 90) * Math.PI / 180;
-    const nx = 90 + 68 * Math.cos(a), ny = 90 + 68 * Math.sin(a);
-    const active = isHr ? (n === val || (val === 0 && n === 12)) : n === val;
-    ns += `<circle cx="${nx}" cy="${ny}" r="13" fill="${active ? '#2563eb' : 'transparent'}" style="cursor:pointer" data-v="${n}"/>
-    <text x="${nx}" y="${ny}" text-anchor="middle" dominant-baseline="central" font-size="12" font-weight="${active ? '700' : '400'}" fill="${active ? '#fff' : '#374151'}" style="cursor:pointer;pointer-events:none">${n}</text>`;
-  });
-  c.innerHTML = `<svg width="180" height="180" style="cursor:pointer" onclick="clockClick(event,this)">
-    <circle cx="90" cy="90" r="80" fill="#f3f4f6" stroke="#e5e7eb" stroke-width="1"/>
-    <line x1="90" y1="90" x2="${hx}" y2="${hy}" stroke="#2563eb" stroke-width="3" stroke-linecap="round"/>
-    <circle cx="90" cy="90" r="5" fill="#2563eb"/>
-    <circle cx="${hx}" cy="${hy}" r="8" fill="#2563eb"/>
-    ${ns}
-  </svg>`;
-}
+    /* Gentle Animations */
+    @keyframes gentleSway {
+      0%, 100% { transform: rotate(-2deg) translateY(0px); }
+      50% { transform: rotate(2deg) translateY(-3px); }
+    }
+    .animate-sway { animation: gentleSway 5s ease-in-out infinite; }
 
-function clockClick(e, svg) {
-  const rect = svg.getBoundingClientRect();
-  const dx = e.clientX - (rect.left + rect.width / 2), dy = e.clientY - (rect.top + rect.height / 2);
-  let angle = Math.atan2(dy, dx) * (180 / Math.PI) + 90;
-  if (angle < 0) angle += 360;
-  if (S.clockMode === 'hour') { let h = Math.round(angle / 30) % 12; S.clockHr = h === 0 ? 12 : h; }
-  else { S.clockMin = Math.round(angle / 6) % 60; }
-  updateClockDisp(); buildClockSVG('clockSvgWrap');
-}
+    @keyframes floatUp {
+      0% { transform: translateY(0) scale(0.8); opacity: 0; }
+      20% { opacity: 1; }
+      100% { transform: translateY(-90px) scale(1.2); opacity: 0; }
+    }
+    .animate-float-up { animation: floatUp 2.6s ease-out forwards; }
 
-function updateClockDisp() {
-  const el = document.getElementById('clockDisp'); if (!el) return;
-  el.innerHTML = `<span>${String(S.clockHr).padStart(2,'0')}</span>:<span>${String(S.clockMin).padStart(2,'0')}</span> <span style="font-size:18px">${S.clockAmpm}</span>`;
-}
+    @keyframes flutter {
+      0%, 100% { transform: translate(0, 0) rotate(0deg); }
+      25% { transform: translate(18px, -12px) rotate(6deg); }
+      50% { transform: translate(32px, 4px) rotate(-4deg); }
+      75% { transform: translate(12px, 14px) rotate(4deg); }
+    }
+    .animate-flutter { animation: flutter 9s ease-in-out infinite; }
 
-function setClockMode(m) {
-  S.clockMode = m;
-  document.getElementById('clockTabHr')?.classList.toggle('active', m === 'hour');
-  document.getElementById('clockTabMn')?.classList.toggle('active', m === 'minute');
-  buildClockSVG('clockSvgWrap');
-}
+    @keyframes sparklePop {
+      0% { transform: scale(0.4); opacity: 1; }
+      100% { transform: scale(1.8); opacity: 0; }
+    }
+    .animate-sparkle { animation: sparklePop 0.8s ease-out forwards; }
 
-function setAmpm(ap) {
-  S.clockAmpm = ap;
-  document.getElementById('ampmAM')?.classList.toggle('active', ap === 'AM');
-  document.getElementById('ampmPM')?.classList.toggle('active', ap === 'PM');
-}
+    @keyframes fadeOutAway {
+      0% { opacity: 1; transform: translateY(0) scale(1); }
+      100% { opacity: 0; transform: translateY(-20px) scale(0.95); }
+    }
+    .fade-away { animation: fadeOutAway 0.9s ease-out forwards; }
 
-function getClockVal() {
-  let h = S.clockHr;
-  if (S.clockAmpm === 'PM' && h !== 12) h += 12;
-  if (S.clockAmpm === 'AM' && h === 12) h = 0;
-  return `${String(h).padStart(2,'0')}:${String(S.clockMin).padStart(2,'0')}`;
-}
+    /* Breathing Circle */
+    .breath-circle {
+      transition: transform 4s ease-in-out, background-color 4s ease-in-out;
+    }
+    .breath-inhale { transform: scale(1.38); background-color: #DCE6D8; }
+    .breath-hold { transform: scale(1.38); background-color: #F7E29B; }
+    .breath-exhale { transform: scale(0.88); background-color: #DCD3EA; }
 
-function toggleClockPicker() {
-  S.clockOpen = !S.clockOpen;
-  const pop = document.getElementById('clockPopup');
-  if (S.clockOpen) { pop.classList.add('open'); setTimeout(() => { buildClockSVG('clockSvgWrap'); updateClockDisp(); }, 50); }
-  else pop.classList.remove('open');
-}
+    /* Colouring SVG interactive shapes */
+    .colorable {
+      cursor: pointer;
+      transition: fill 0.18s ease, opacity 0.15s ease;
+    }
+    .colorable:hover {
+      opacity: 0.85;
+      filter: drop-shadow(0 0 2px rgba(74, 63, 53, 0.25));
+    }
 
-function confirmTime() {
-  const val = getClockVal();
-  const trig = document.getElementById('clockTrigger');
-  trig.innerHTML = `🕐 ${fmt12(val)}`; trig.classList.add('has-time');
-  document.getElementById('hiddenTime').value = val;
-  S.clockOpen = false; document.getElementById('clockPopup').classList.remove('open');
-}
+    /* Card soft shadow */
+    .cottage-card {
+      background: #FFFFFF;
+      border: 1px solid #EAE2D3;
+      border-radius: 1.25rem;
+      box-shadow: 0 4px 20px rgba(74, 63, 53, 0.04);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .cottage-card-hover:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 24px rgba(74, 63, 53, 0.07);
+    }
 
-function clearTime() {
-  document.getElementById('clockTrigger').innerHTML = '🕐 Set a time';
-  document.getElementById('clockTrigger').classList.remove('has-time');
-  document.getElementById('hiddenTime').value = '';
-  S.clockHr = 12; S.clockMin = 0; S.clockAmpm = 'AM'; S.clockOpen = false;
-  document.getElementById('clockPopup').classList.remove('open');
-}
+    /* Active Nav Styling */
+    .nav-active {
+      background-color: #DCE6D8;
+      color: #4A3F35;
+      font-weight: 700;
+    }
 
-const EMOJIS = ['⚡','🌿','💪','🧠','📚','🏃','💧','🥗','😴','🎯','💼','🎨','🎵','🏋️','🧘','☀️','🌙','❤️','🚀','🎸'];
+    /* Hide scrollbar on horizontal tab rows */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col lg:flex-row text-espresso selection:bg-butter selection:text-espresso">
 
-function openHabitModal() {
-  S.emoji = '⚡';
-  document.getElementById('mTitle').textContent = 'New Habit';
-  document.getElementById('mBody').innerHTML = `
-    <div class="field"><label>Habit Name</label><input type="text" id="hName" placeholder="e.g. Morning run, Read 20 pages"/></div>
-    <div class="form-row">
-      <div class="field"><label>Category</label><select id="hCat"><option value="health">🌿 Health</option><option value="mind">🧠 Mind</option><option value="work">💼 Work</option><option value="general">⚡ General</option></select></div>
-      <div class="field"><label>Target Days</label><input type="number" id="hTarget" value="30" min="1" max="365"/></div>
-    </div>
-    <div class="field"><label>Icon</label><div class="emoji-grid">${EMOJIS.map(e => `<div class="em ${e === '⚡' ? 'sel' : ''}" onclick="pickEmoji('${e}',this)">${e}</div>`).join('')}</div></div>
-    <div class="modal-foot"><button class="btn-cancel" onclick="closeModal()">Cancel</button><button class="btn-submit" onclick="submitHabit()">Add Habit</button></div>`;
-  openModal(); setTimeout(() => document.getElementById('hName').focus(), 80);
-}
-
-function openTaskModal() {
-  S.clockHr = 12; S.clockMin = 0; S.clockAmpm = 'AM'; S.clockMode = 'hour'; S.clockOpen = false;
-  document.getElementById('mTitle').textContent = 'New Task';
-  document.getElementById('mBody').innerHTML = `
-    <div class="field"><label>Task Title</label><input type="text" id="tTitle" placeholder="e.g. Send weekly report"/></div>
-    <div class="form-row">
-      <div class="field"><label>Priority</label><select id="tPrio"><option value="high">🔴 High</option><option value="medium" selected>🟡 Medium</option><option value="low">🟢 Low</option></select></div>
-      <div class="field"><label>Due Date</label><input type="date" id="tDate"/></div>
-    </div>
-    <div class="field">
-      <label>Due Time <span style="color:var(--ink4);font-weight:400">(optional)</span></label>
-      <input type="hidden" id="hiddenTime"/>
-      <div id="clockTrigger" class="clock-trigger" onclick="toggleClockPicker()">🕐 Set a time</div>
-      <div class="clock-popup" id="clockPopup">
-        <div class="clock-tabs"><button class="clock-tab active" id="clockTabHr" onclick="setClockMode('hour')">Hour</button><button class="clock-tab" id="clockTabMn" onclick="setClockMode('minute')">Minute</button></div>
-        <div class="clock-display" id="clockDisp"><span>12</span>:<span>00</span> <span style="font-size:18px">AM</span></div>
-        <div id="clockSvgWrap" style="margin-bottom:14px"></div>
-        <div class="ampm-row"><button class="ampm-btn active" id="ampmAM" onclick="setAmpm('AM')">AM</button><button class="ampm-btn" id="ampmPM" onclick="setAmpm('PM')">PM</button></div>
-        <button class="clock-confirm" onclick="confirmTime()">Confirm Time</button>
-        <button class="clock-clear" onclick="clearTime()">Clear</button>
+  <!-- ==================== DESKTOP SIDEBAR ==================== -->
+  <aside class="hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 bg-cream-warm border-r border-cream-dark z-30">
+    <!-- Floral Header -->
+    <div class="p-5 border-b border-cream-dark flex items-center gap-3">
+      <div class="w-10 h-10 rounded-full bg-sage-light flex items-center justify-center text-xl shadow-sm animate-sway">
+        🌸
+      </div>
+      <div>
+        <h1 class="font-serif text-lg font-bold leading-tight text-espresso">Her Little Universe</h1>
+        <p class="text-xs text-espresso-muted">Personal Sanctuary</p>
       </div>
     </div>
-    <div class="field"><label>Notes <span style="color:var(--ink4);font-weight:400">(optional)</span></label><textarea id="tNotes" placeholder="Any extra context..."></textarea></div>
-    <div class="modal-foot"><button class="btn-cancel" onclick="closeModal()">Cancel</button><button class="btn-submit" onclick="submitTask()">Add Task</button></div>`;
-  openModal(); setTimeout(() => document.getElementById('tTitle').focus(), 80);
-}
 
-function pickEmoji(e, el) { S.emoji = e; document.querySelectorAll('.em').forEach(x => x.classList.remove('sel')); el.classList.add('sel'); }
+    <!-- Navigation Links -->
+    <nav id="desktop-nav" class="flex-1 overflow-y-auto p-3 space-y-1">
+      <!-- Populated by JS -->
+    </nav>
 
-async function submitHabit() {
-  const name = document.getElementById('hName').value.trim();
-  if (!name) { alert('Enter a habit name'); return; }
-  try {
-    const r = await HabitsAPI.create({ name, category: document.getElementById('hCat').value, icon: S.emoji, targetDays: parseInt(document.getElementById('hTarget').value) || 30 });
-    S.habits.unshift(r.habit); closeModal(); renderHabits(); renderDash(); updateBadges(); toast(`🎉 "${name}" added!`, 'ok');
-  } catch (e) { toast(e.message, 'err'); }
-}
+    <!-- Bottom Settings -->
+    <div class="p-3 border-t border-cream-dark">
+      <button onclick="openSettingsModal()" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm text-espresso-muted hover:bg-cream hover:text-espresso transition">
+        <span>⚙️</span>
+        <span>Privacy & Settings</span>
+      </button>
+    </div>
+  </aside>
 
-async function submitTask() {
-  const title = document.getElementById('tTitle').value.trim();
-  if (!title) { alert('Enter a task title'); return; }
-  try {
-    const r = await TasksAPI.create({ title, priority: document.getElementById('tPrio').value, dueDate: document.getElementById('tDate').value || null, dueTime: document.getElementById('hiddenTime').value || null, notes: document.getElementById('tNotes').value.trim() });
-    S.tasks.unshift(r.task); closeModal(); renderTasks(); renderDash(); updateBadges(); toast('📝 Task added!', 'ok');
-  } catch (e) { toast(e.message, 'err'); }
-}
+  <!-- ==================== MOBILE TOP HEADER ==================== -->
+  <header class="lg:hidden sticky top-0 z-30 bg-cream-warm/95 backdrop-blur border-b border-cream-dark px-4 py-3 flex items-center justify-between">
+    <div class="flex items-center gap-2.5">
+      <span class="text-xl animate-sway inline-block">🌸</span>
+      <span class="font-serif font-bold text-lg text-espresso">Her Little Universe</span>
+    </div>
+    <button onclick="openSettingsModal()" class="p-2 rounded-xl bg-cream border border-cream-dark text-sm hover:bg-sage-light transition" aria-label="Settings">
+      ⚙️
+    </button>
+  </header>
 
-function openModal() { document.getElementById('overlay').classList.add('open'); }
-function closeModal() { document.getElementById('overlay').classList.remove('open'); S.clockOpen = false; }
-function closeOut(e) { if (e.target.id === 'overlay') closeModal(); }
-document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+  <!-- ==================== MAIN CONTENT AREA ==================== -->
+  <main class="flex-1 lg:pl-64 pb-24 lg:pb-10 min-h-screen">
+    <div id="app-container" class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+      <!-- Dynamic Section Content Rendered Here -->
+    </div>
+  </main>
 
-const SUGGESTIONS = {
-  general: [
-    { label: '📊 How am I doing?', msg: 'how am i doing' },
-    { label: '🎯 What to do now?', msg: 'what should i do now' },
-    { label: '📈 My progress report', msg: 'give me my progress report' }
-  ],
-  habits: [
-    { label: '🔁 Check my habits', msg: 'check my habits' },
-    { label: '🔥 My streak status', msg: 'streak' },
-    { label: '🏆 My best habit', msg: 'my best habit' },
-    { label: '⚠️ Habits I missed', msg: 'which habits did i miss' }
-  ],
-  tasks: [
-    { label: '✅ My tasks status', msg: 'my tasks status' },
-    { label: '🔴 High priority tasks', msg: 'what are my high priority tasks' },
-    { label: '📅 Any overdue tasks?', msg: 'do i have overdue tasks' },
-    { label: '🎯 Focus on what?', msg: 'what task should i focus on' }
-  ],
-  motivation: [
-    { label: '💪 Motivate me', msg: 'motivate me' },
-    { label: '😴 I feel tired', msg: 'tired' },
-    { label: '😓 I am struggling', msg: 'struggling' },
-    { label: '💡 Give me advice', msg: 'give me advice' }
-  ],
-  focus: [
-    { label: '🎯 Focus session tips', msg: 'focus session tips' },
-    { label: '⏱ My focus time', msg: 'how much have i focused' }
-  ]
-};
-let activeTab = 'general';
+  <!-- ==================== MOBILE BOTTOM NAV ==================== -->
+  <nav class="lg:hidden fixed bottom-0 inset-x-0 bg-cream-warm/95 backdrop-blur border-t border-cream-dark z-30 px-2 py-1.5 flex justify-around items-center">
+    <button onclick="navigate('home')" data-mob="home" class="mob-nav-btn flex flex-col items-center p-2 rounded-xl text-xs text-espresso-muted">
+      <span class="text-lg">🏡</span><span>Home</span>
+    </button>
+    <button onclick="navigate('feelings')" data-mob="feelings" class="mob-nav-btn flex flex-col items-center p-2 rounded-xl text-xs text-espresso-muted">
+      <span class="text-lg">🤍</span><span>Feelings</span>
+    </button>
+    <button onclick="navigate('mood')" data-mob="mood" class="mob-nav-btn flex flex-col items-center p-2 rounded-xl text-xs text-espresso-muted">
+      <span class="text-lg">🌼</span><span>Mood</span>
+    </button>
+    <button onclick="navigate('colouring')" data-mob="colouring" class="mob-nav-btn flex flex-col items-center p-2 rounded-xl text-xs text-espresso-muted">
+      <span class="text-lg">🎨</span><span>Colour</span>
+    </button>
+    <button onclick="toggleMoreDrawer(true)" class="flex flex-col items-center p-2 rounded-xl text-xs text-espresso-muted">
+      <span class="text-lg">✨</span><span>More</span>
+    </button>
+  </nav>
 
-function renderSuggs(cId, mId) {
-  const c = document.getElementById(cId); if (!c) return;
-  const catLabels = { general: '⚡ General', habits: '🔁 Habits', tasks: '✅ Tasks', motivation: '💪 Motivation', focus: '🎯 Focus' };
-  const tabs = Object.keys(catLabels).map(cat => {
-    const on = cat === activeTab;
-    return `<button onclick="switchTab2('${cat}','${cId}','${mId}')" style="padding:4px 10px;border-radius:20px;font-size:11px;font-weight:600;cursor:pointer;border:1.5px solid ${on ? 'var(--primary)' : 'var(--border)'};background:${on ? 'var(--primary)' : 'var(--surface)'};color:${on ? '#fff' : 'var(--ink2)'};transition:all .15s;margin-bottom:4px">${catLabels[cat]}</button>`;
-  }).join('');
-  const btns = (SUGGESTIONS[activeTab] || SUGGESTIONS.general).map(s => `<button class="suggestion" onclick="quickSend('${s.msg}','${mId}','${cId}')">${s.label}</button>`).join('');
-  c.innerHTML = `<div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:6px;padding-bottom:8px;border-bottom:1px solid var(--border);width:100%">${tabs}</div>${btns}`;
-}
+  <!-- ==================== MOBILE "MORE" DRAWER ==================== -->
+  <div id="more-drawer" class="fixed inset-0 z-50 hidden">
+    <div onclick="toggleMoreDrawer(false)" class="absolute inset-0 bg-espresso/30 backdrop-blur-xs"></div>
+    <div class="absolute bottom-0 inset-x-0 bg-cream rounded-t-3xl p-5 border-t border-cream-dark shadow-xl max-h-[80vh] overflow-y-auto">
+      <div class="w-12 h-1.5 bg-cream-dark rounded-full mx-auto mb-4"></div>
+      <h3 class="font-serif text-lg font-bold mb-3 px-1">Explore Your Universe</h3>
+      <div id="mobile-more-links" class="grid grid-cols-2 gap-2.5 mb-4">
+        <!-- Populated by JS -->
+      </div>
+      <button onclick="toggleMoreDrawer(false)" class="w-full py-2.5 rounded-xl bg-cream-warm text-sm font-semibold text-espresso-muted">Close</button>
+    </div>
+  </div>
 
-function switchTab2(cat, cId, mId) { activeTab = cat; renderSuggs(cId, mId); }
+  <!-- ==================== PRIVACY & SETTINGS MODAL ==================== -->
+  <div id="settings-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4">
+    <div onclick="closeSettingsModal()" class="absolute inset-0 bg-espresso/40 backdrop-blur-xs"></div>
+    <div class="relative bg-cream rounded-3xl max-w-md w-full p-6 border border-cream-dark shadow-2xl space-y-5">
+      <div class="flex items-center justify-between">
+        <h3 class="font-serif text-xl font-bold">Privacy & Settings</h3>
+        <button onclick="closeSettingsModal()" class="p-1.5 rounded-lg hover:bg-cream-warm">✕</button>
+      </div>
+      <p class="text-sm text-espresso-muted">Everything in Her Little Universe is stored privately in your browser's local storage. Nothing is ever sent to a server or shared publicly.</p>
 
-function toggleChat() {
-  S.chatOpen = !S.chatOpen;
-  document.getElementById('chatPanel').classList.toggle('open', S.chatOpen);
-}
+      <div class="space-y-2">
+        <label class="block text-sm font-semibold">Your Name</label>
+        <div class="flex gap-2">
+          <input id="settings-name-input" type="text" class="flex-1 px-3.5 py-2 rounded-xl border border-cream-dark bg-white focus:outline-none focus:ring-2 focus:ring-sage" placeholder="Enter your name..." />
+          <button onclick="saveUserName()" class="px-4 py-2 rounded-xl bg-sage text-white font-semibold hover:bg-sage-dark transition">Save</button>
+        </div>
+      </div>
 
-function showLoginGuide() {
-  const msgs = document.getElementById('chatMsgs');
-  if (msgs) msgs.innerHTML = '';
-  const suggs = document.getElementById('chatSuggs');
-  if (suggs) suggs.innerHTML = '';
-  document.getElementById('chatName').textContent = 'Brot Guide';
-  document.getElementById('chatStatus').textContent = 'Here to help you get started';
-  appendMsg('bot', '👋 Welcome to Brot!\n\nI am your setup guide. Are you a new user or do you already have an account?', 'chatMsgs');
-  if (suggs) suggs.innerHTML = `
-    <button class="suggestion" onclick="showNewUserGuide()">🆕 New user</button>
-    <button class="suggestion" onclick="showExistingUserGuide()">👤 Already have account</button>
-    <button class="suggestion" onclick="showFeaturesGuide()">✨ What can Brot do?</button>`;
-}
+      <div class="pt-2 border-t border-cream-dark space-y-2.5">
+        <button onclick="exportUserData()" class="w-full py-2.5 px-4 rounded-xl bg-sage-light text-espresso font-semibold text-sm hover:bg-sage hover:text-white transition flex items-center justify-center gap-2">
+          <span>📥</span> Export My Data (JSON Backup)
+        </button>
 
-function showNewUserGuide() {
-  appendMsg('user', "I'm a new user", 'chatMsgs');
-  appendMsg('bot', 'Welcome! 🎉 Here is how to create your account:\n\n1️⃣ Click the "Create Account" tab above\n2️⃣ Enter your full name\n3️⃣ Enter your email address\n4️⃣ Set a password (minimum 6 characters)\n5️⃣ Click "Create Account"\n\nThat is it — you will be logged in instantly with your dashboard ready!', 'chatMsgs');
-  const suggs = document.getElementById('chatSuggs');
-  if (suggs) suggs.innerHTML = `
-    <button class="suggestion" onclick="showFeaturesGuide()">✨ What can Brot do?</button>
-    <button class="suggestion" onclick="showLoginGuide()">↩ Back</button>`;
-}
+        <div id="reset-confirm-box" class="hidden p-3 rounded-xl bg-peach/30 border border-peach space-y-2">
+          <p class="text-xs font-semibold text-espresso">Are you sure? This will clear all your saved notes, moods, books, art, and garden items.</p>
+          <div class="flex gap-2">
+            <button onclick="confirmResetAllData()" class="flex-1 py-1.5 rounded-lg bg-peach-dark text-white text-xs font-bold">Yes, Clear Everything</button>
+            <button onclick="document.getElementById('reset-confirm-box').classList.add('hidden')" class="flex-1 py-1.5 rounded-lg bg-white text-xs font-semibold">Cancel</button>
+          </div>
+        </div>
+        <button onclick="document.getElementById('reset-confirm-box').classList.remove('hidden')" class="w-full py-2.5 px-4 rounded-xl bg-cream-warm text-espresso-muted font-semibold text-sm hover:bg-peach/40 hover:text-espresso transition flex items-center justify-center gap-2">
+          <span>🗑️</span> Reset / Delete All Personal Data
+        </button>
+      </div>
+    </div>
+  </div>
 
-function showExistingUserGuide() {
-  appendMsg('user', "I already have an account", 'chatMsgs');
-  appendMsg('bot', 'Welcome back! 👋 Here is how to sign in:\n\n1️⃣ The "Sign In" tab is selected by default\n2️⃣ Enter your registered email address\n3️⃣ Enter your password\n4️⃣ Click "Sign In"\n\nAll your habits, tasks, streaks and progress will be right where you left them!', 'chatMsgs');
-  const suggs = document.getElementById('chatSuggs');
-  if (suggs) suggs.innerHTML = `
-    <button class="suggestion" onclick="showFeaturesGuide()">✨ What can Brot do?</button>
-    <button class="suggestion" onclick="showLoginGuide()">↩ Back</button>`;
-}
+  <!-- ==================== GENERIC MODAL (Book / Art View) ==================== -->
+  <div id="generic-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4">
+    <div onclick="closeGenericModal()" class="absolute inset-0 bg-espresso/40 backdrop-blur-xs"></div>
+    <div id="generic-modal-content" class="relative bg-cream rounded-3xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-6 border border-cream-dark shadow-2xl">
+    </div>
+  </div>
 
-function showFeaturesGuide() {
-  appendMsg('user', "What can Brot do?", 'chatMsgs');
-  appendMsg('bot', 'Here is everything Brot can do:\n\n🔁 **Habits** — Track daily habits with streaks, categories and progress\n\n✅ **Tasks** — Manage tasks with priority levels, due dates and times\n\n🎯 **Focus Timer** — Pomodoro sessions: 25 min focus, 5 min break, 15 min break, 50 min deep work\n\n📊 **Analytics** — Heatmap, weekly chart, score ring and insights\n\n🤖 **AI Mentor** — Personal coach using your real data to give personalized advice\n\n⚡ **Daily Score** — Calculated from habits done + today tasks completed', 'chatMsgs');
-  const suggs = document.getElementById('chatSuggs');
-  if (suggs) suggs.innerHTML = `
-    <button class="suggestion" onclick="showNewUserGuide()">🆕 How to sign up</button>
-    <button class="suggestion" onclick="showExistingUserGuide()">👤 How to sign in</button>
-    <button class="suggestion" onclick="showLoginGuide()">↩ Back</button>`;
-}
+  <!-- ==================== GENTLE TOAST NOTIFICATION ==================== -->
+  <div id="toast-container" class="fixed top-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
-function sendWelcome() {
-  const u = Auth.getUser();
-  // switch chat panel to mentor mode
-  const cn = document.getElementById('chatName');
-  const cs = document.getElementById('chatStatus');
-  if (cn) cn.textContent = 'Brot Mentor';
-  if (cs) cs.textContent = 'Online · Knows your data';
-  const msg = `Hi${u ? ', ' + u.name.split(' ')[0] : ''}! 👋 I'm your Brot Mentor. I know your habits, tasks, and progress — use the buttons below to ask me anything.\n\nTry "How am I doing?" for a full report.`;
-  appendMsg('bot', msg, 'chatMsgs');
-  renderSuggs('chatSuggs', 'chatMsgs');
-  appendMsg('bot', msg, 'pageChat');
-  renderSuggs('pageSugg', 'pageChat');
-}
+  <script>
+    /* =========================================================================
+       1. CONFIGURATION, CONSTANTS & DEFAULT STATE
+       ========================================================================= */
+    const STORAGE_KEY = 'her_little_universe_v1';
 
-function quickSend(msg, mId, cId) {
-  appendMsg('user', msg, mId);
-  document.getElementById(cId).innerHTML = '';
-  askMentor(msg, mId, cId);
-}
+    const NAV_ITEMS = [
+      { id: 'home', label: 'My Little Universe', icon: '🏡', short: 'Home' },
+      { id: 'feelings', label: 'My Feelings', icon: '🤍', short: 'Feelings' },
+      { id: 'mood', label: 'Mood Garden', icon: '🌼', short: 'Mood' },
+      { id: 'colouring', label: 'Colouring Garden', icon: '🎨', short: 'Colouring' },
+      { id: 'reading', label: 'Reading Corner', icon: '📚', short: 'Reading' },
+      { id: 'taylor', label: "Taylor's World", icon: '✨', short: "Taylor's" },
+      { id: 'teddy', label: 'Kick the Teddy Bear', icon: '🧸', short: 'Teddy' },
+      { id: 'sunshine', label: 'Daily Sunshine', icon: '☀️', short: 'Sunshine' },
+      { id: 'journal', label: 'My Journal', icon: '📖', short: 'Journal' },
+      { id: 'joys', label: 'Little Joys', icon: '🦋', short: 'Little Joys' }
+    ];
 
-async function askMentor(msg, mId, cId) {
-  const tId = 'typing-' + Date.now();
-  const tEl = document.createElement('div'); tEl.className = 'msg bot'; tEl.id = tId;
-  tEl.innerHTML = '<div class="typing-bubble"><div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div></div>';
-  const container = document.getElementById(mId);
-  container.appendChild(tEl); container.scrollTop = container.scrollHeight;
-  try {
-    const res = await fetch('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + Auth.getToken() }, body: JSON.stringify({ message: msg }) });
-    const data = await res.json();
-    document.getElementById(tId)?.remove();
-    appendMsg('bot', data.reply || 'Sorry, try again!', mId);
-    renderSuggs(cId, mId);
-  } catch {
-    document.getElementById(tId)?.remove();
-    appendMsg('bot', 'Could not connect. Make sure the server is running.', mId);
-  }
-}
+    const MOODS = [
+      { id: 'happy', label: 'Happy', icon: '🌻', color: '#F7E29B', bg: '#FDF6DC' },
+      { id: 'calm', label: 'Calm', icon: '🌿', color: '#8FA88B', bg: '#EBF2E9' },
+      { id: 'excited', label: 'Excited', icon: '🌸', color: '#F2C4B3', bg: '#FCEEE9' },
+      { id: 'sad', label: 'Sad', icon: '🌧️', color: '#A3B8CC', bg: '#EBF1F7' },
+      { id: 'angry', label: 'Angry', icon: '🌹', color: '#E09F87', bg: '#F9E6DF' },
+      { id: 'anxious', label: 'Anxious', icon: '🪻', color: '#B8A6D9', bg: '#F2EEF9' },
+      { id: 'tired', label: 'Tired', icon: '🌙', color: '#C9C0B5', bg: '#F2EFEA' },
+      { id: 'confused', label: 'Confused', icon: '🍂', color: '#D9B88F', bg: '#F7EFE5' }
+    ];
 
-function appendMsg(role, text, cId) {
-  const c = document.getElementById(cId); if (!c) return;
-  const div = document.createElement('div'); div.className = `msg ${role}`;
-  const now = new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
-  const fmt = text.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>');
-  div.innerHTML = `<div class="msg-bubble">${fmt}</div><div class="msg-time">${now}</div>`;
-  c.appendChild(div); c.scrollTop = c.scrollHeight;
-}
+    const TAYLOR_ERAS = [
+      { id: 'debut', name: 'Debut', year: '2006', color: '#7BC4A4', bg: '#E8F7F0', icon: '🦋', vibe: 'Country roots, acoustic guitars, and starry-eyed beginnings.' },
+      { id: 'fearless', name: 'Fearless', year: '2008', color: '#E8C55A', bg: '#FDF6DC', icon: '✨', vibe: 'Golden sparkles, dancing in the storm, and fairytale courage.' },
+      { id: 'speaknow', name: 'Speak Now', year: '2010', color: '#A67BC4', bg: '#F3EBF9', icon: '💜', vibe: 'Enchanted castles, purple gowns, and heartfelt confessions.' },
+      { id: 'red', name: 'Red', year: '2012', color: '#C85A53', bg: '#FAEAEA', icon: '🧣', vibe: 'Autumn leaves, maple lattes, and vivid, unforgettable feelings.' },
+      { id: '1989', name: '1989', year: '2014', color: '#84B6D6', bg: '#EBF5FB', icon: '🕊️', vibe: 'Polaroid skies, ocean breeze, and bright city lights.' },
+      { id: 'reputation', name: 'Reputation', year: '2017', color: '#4A4A4A', bg: '#EFEFEF', icon: '🐍', vibe: 'Midnight ink, newspaper print, and finding peace in the dark.' },
+      { id: 'lover', name: 'Lover', year: '2019', color: '#F2A6C0', bg: '#FDF0F5', icon: '🩷', vibe: 'Cotton candy clouds, pastel hearts, and golden daylight.' },
+      { id: 'folklore', name: 'Folklore', year: '2020', color: '#9E9E9E', bg: '#F2F2F0', icon: '🌲', vibe: 'Misty woods, cozy cardigans, and quiet storytelling.' },
+      { id: 'evermore', name: 'Evermore', year: '2020', color: '#C27D52', bg: '#F8EFE9', icon: '🍂', vibe: 'Willow trees, amber warmth, and winter cottagecore.' },
+      { id: 'midnights', name: 'Midnights', year: '2022', color: '#4A5D8F', bg: '#EBF0F9', icon: '🌙', vibe: 'Lavender haze, starry sleepless nights, and velvet skies.' },
+      { id: 'ttpd', name: 'The Tortured Poets Department', year: '2024', color: '#A69B8D', bg: '#F5F2ED', icon: '🪶', vibe: 'Typewriter keys, vintage parchment, and poetic catharsis.' },
+      { id: 'showgirl', name: 'The Life of a Showgirl', year: '2025', color: '#E07A5F', bg: '#FBECE8', icon: '🌟', vibe: 'Velvet curtains, shimmering spotlights, and dazzling stage magic.' }
+    ];
 
-function updateBadges() {
-  const uh = S.habits.filter(h => !h.doneToday).length, ut = S.tasks.filter(t => !t.done).length;
-  const hb = document.getElementById('hBadge'), tb = document.getElementById('tBadge');
-  hb.textContent = uh; hb.style.display = uh ? '' : 'none';
-  tb.textContent = ut; tb.style.display = ut ? '' : 'none';
-}
+    const SUNSHINE_MESSAGES = {
+      motivation: [
+        "You don't have to bloom all at once. Even the gentlest growth is still growth.",
+        "Take today one soft step at a time. There is no rush to be anywhere else.",
+        "Small, quiet progress still counts as a wonderful day.",
+        "You are allowed to rest and still be proud of how far you've come.",
+        "Like a garden after rain, you are allowed to take your time to open up."
+      ],
+      compliments: [
+        "You have a wonderfully gentle way of noticing the little details that make life lovely.",
+        "Your creativity and curiosity make your corner of the world so much brighter.",
+        "You are thoughtful, resilient, and deserving of all the kindness you give others.",
+        "Simply being yourself is more than enough today."
+      ],
+      affirmations: [
+        "I am safe to slow down and breathe at my own pace.",
+        "My feelings are valid, and I can meet them with patience.",
+        "I welcome small moments of peace and joy into my day.",
+        "I do not need to be perfect to be worthy of love and rest."
+      ],
+      kindness: [
+        "Drink a cool glass of water and unclench your jaw.",
+        "Step near a window and look at the sky for thirty seconds.",
+        "Speak to yourself today the way you would speak to a dear friend.",
+        "Wrap yourself in something cozy or make your favourite warm drink."
+      ],
+      activities: [
+        "Spend 5 minutes colouring a flower in your Colouring Garden.",
+        "Put on your favourite comfort song and let your shoulders drop.",
+        "Launch a few pillows or confetti in Kick the Teddy Bear to let off steam.",
+        "Read just two pages of a book without checking the clock.",
+        "Write down one tiny thing that made you smile this week."
+      ]
+    };
 
-function fmtDate(d) { return new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); }
-function fmt12(t) { if (!t) return ''; const [h, m] = t.split(':').map(Number); const ap = h >= 12 ? 'PM' : 'AM', hr = h % 12 || 12; return `${hr}:${String(m).padStart(2, '0')} ${ap}`; }
+    const TINY_SUGGESTIONS = [
+      "Make a warm cup of tea or cocoa and enjoy the first sip slowly.",
+      "Visit Kick the Teddy Bear for a quick pillow smack or a cozy hug.",
+      "Listen to one song from your favourite Taylor Swift era.",
+      "Colour a butterfly or teacup in the Colouring Garden.",
+      "Write one gentle sentence in your Journal about something cozy.",
+      "Open a window and take three slow, deep breaths of fresh air.",
+      "Pull a happy memory from your Happiness Jar."
+    ];
 
-function toast(msg, type = '') {
-  const el = document.createElement('div'); el.className = `toast ${type}`; el.textContent = msg;
-  document.getElementById('toasts').appendChild(el);
-  setTimeout(() => { el.style.transition = 'opacity .3s'; el.style.opacity = '0'; setTimeout(() => el.remove(), 300); }, 3000);
-}
+    const DEFAULT_STATE = {
+      userName: 'Friend',
+      favourites: ['Warm vanilla tea', 'Rainy afternoon reading', 'Fresh lavender'],
+      moods: [
+        { id: 'm1', date: new Date().toISOString().slice(0, 10), mood: 'calm', note: 'Starting my cozy digital garden today.' }
+      ],
+      feelings: {
+        savedRants: [],
+        happinessJar: [
+          'The way sunlight looks through leaves in the late afternoon.',
+          'You always bring warmth to the people around you.',
+          'Finishing a really good book while wrapped in a blanket.'
+        ],
+        thingsILove: [
+          { id: 'l1', cat: 'Places', text: 'Quiet botanical gardens' },
+          { id: 'l2', cat: 'Activities', text: 'Colouring & listening to cozy playlists' }
+        ],
+        achievements: ['Created my own peaceful digital sanctuary!'],
+        thoughts: [],
+        controlIn: ['Taking a deep breath', 'How I spend the next 10 minutes'],
+        controlOut: ['Other people’s reactions', 'The weather outside'],
+        oneThing: '',
+        decision: { title: '', pros: [], cons: [] }
+      },
+      artGallery: [],
+      books: [
+        {
+          id: 'b1', title: 'Anne of Green Gables', author: 'L.M. Montgomery', genre: 'Classic Cottagecore',
+          format: 'Physical', link: '', shelf: 'currently', coverColor: '#8FA88B', coverIcon: '🌿',
+          totalPages: 320, currentPages: 145, rating: 5,
+          quotes: 'Isn’t it nice to think that tomorrow is a new day with no mistakes in it yet?',
+          notes: 'So comforting and full of imagination.'
+        },
+        {
+          id: 'b2', title: 'The Secret Garden', author: 'Frances Hodgson Burnett', genre: 'Classic',
+          format: 'Digital', link: 'https://www.gutenberg.org/ebooks/113', shelf: 'favourite', coverColor: '#F2C4B3', coverIcon: '🌹',
+          totalPages: 288, currentPages: 288, rating: 5,
+          quotes: 'Where you tend a rose, my lad, a thistle cannot grow.',
+          notes: 'An all-time comfort read.'
+        }
+      ],
+      readingGoal: 12,
+      taylor: {
+        eraNotes: {},
+        favSongs: [
+          { id: 'ts1', title: 'Daylight', era: 'Lover', memory: 'Reminds me of golden hour walks.', lyric: 'I wanna be defined by the things that I love' }
+        ],
+        eraRanking: ['folklore', 'lover', 'evermore', 'red', 'midnights'],
+        bracelets: [
+          { id: 'br1', text: 'FEARLESS', colors: ['#E8C55A', '#FDF6DC', '#F2C4B3', '#FFFFFF'] },
+          { id: 'br2', text: 'LOVER', colors: ['#F2A6C0', '#DCD3EA', '#84B6D6', '#F7E29B'] }
+        ],
+        memories: [
+          { id: 'tm1', title: 'Listening to Folklore on a rainy evening', type: 'Special Moment', note: 'Wrapped in a blanket with fairy lights on.' }
+        ],
+        dreamConcert: ['Acoustic surprise song: Enchanted', 'Wearing a pastel floral dress', 'Trading friendship bracelets']
+      },
+      teddy: {
+        variant: 'caramel',
+        room: 'bedroom',
+        stressReleased: 0,
+        muted: false
+      },
+      savedSunshine: [
+        "You don't have to bloom all at once. Even the gentlest growth is still growth."
+      ],
+      journal: [
+        {
+          id: 'j1', title: 'Welcome to My Journal', date: new Date().toISOString().slice(0, 10),
+          mood: 'calm', gratitude: 'Quiet mornings and warm tea.',
+          content: 'This is my private space to write freely, reflect, and keep small memories safe.'
+        }
+      ],
+      goals: [
+        { id: 'gl1', text: 'Read 12 cozy books this year', done: false },
+        { id: 'gl2', text: 'Try a new floral tea blend', done: true }
+      ],
+      bucketList: [
+        { id: 'bl1', text: 'Have a picnic under blooming trees', done: false },
+        { id: 'bl2', text: 'Make a real beaded friendship bracelet', done: false }
+      ]
+    };
 
-boot();
-</script>
+    let state = loadState();
+    let currentSection = 'home';
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(DEFAULT_STATE);
+        const parsed = JSON.parse(raw);
+        return { ...structuredClone(DEFAULT_STATE), ...parsed };
+      } catch (e) {
+        console.warn('Could not load saved state, using defaults.', e);
+        return structuredClone(DEFAULT_STATE);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        showToast('Storage full—try removing an old drawing from the gallery.', 'peach');
+      }
+    }
+
+    /* =========================================================================
+       2. UTILITIES & UI HELPERS
+       ========================================================================= */
+    function uid(prefix = 'id') {
+      return prefix + '_' + Math.random().toString(36).slice(2, 9);
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function showToast(msg, tone = 'sage') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const bg = tone === 'peach' ? 'bg-peach text-espresso' : tone === 'butter' ? 'bg-butter text-espresso' : 'bg-sage text-white';
+      toast.className = `${bg} px-4 py-2.5 rounded-2xl shadow-lg text-sm font-semibold flex items-center gap-2 transition-all duration-300 transform translate-y-2 opacity-0`;
+      toast.innerHTML = `<span>🌸</span><span>${escapeHtml(msg)}</span>`;
+      container.appendChild(toast);
+      requestAnimationFrame(() => {
+        toast.classList.remove('translate-y-2', 'opacity-0');
+      });
+      setTimeout(() => {
+        toast.classList.add('opacity-0', '-translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 2800);
+    }
+
+    function openSettingsModal() {
+      document.getElementById('settings-name-input').value = state.userName || '';
+      document.getElementById('reset-confirm-box').classList.add('hidden');
+      const m = document.getElementById('settings-modal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closeSettingsModal() {
+      const m = document.getElementById('settings-modal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    function saveUserName() {
+      const val = document.getElementById('settings-name-input').value.trim();
+      state.userName = val || 'Friend';
+      saveState();
+      closeSettingsModal();
+      showToast(`Welcome, ${state.userName}!`);
+      if (currentSection === 'home') renderSection('home');
+    }
+
+    function exportUserData() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `her-little-universe-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Backup downloaded safely!');
+    }
+
+    function confirmResetAllData() {
+      localStorage.removeItem(STORAGE_KEY);
+      state = structuredClone(DEFAULT_STATE);
+      saveState();
+      closeSettingsModal();
+      showToast('All personal records have been reset.', 'butter');
+      renderSection(currentSection);
+    }
+
+    function openGenericModal(html) {
+      document.getElementById('generic-modal-content').innerHTML = html;
+      const m = document.getElementById('generic-modal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closeGenericModal() {
+      const m = document.getElementById('generic-modal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    /* =========================================================================
+       3. NAVIGATION
+       ========================================================================= */
+    function renderNavigation() {
+      const desktopNav = document.getElementById('desktop-nav');
+      desktopNav.innerHTML = NAV_ITEMS.map(item => `
+        <button onclick="navigate('${item.id}')"
+          class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm transition ${currentSection === item.id ? 'nav-active shadow-xs' : 'text-espresso-muted hover:bg-cream hover:text-espresso'}">
+          <span class="text-base">${item.icon}</span>
+          <span>${item.label}</span>
+        </button>
+      `).join('');
+
+      // Mobile bottom nav active highlight
+      document.querySelectorAll('.mob-nav-btn').forEach(btn => {
+        if (btn.dataset.mob === currentSection) {
+          btn.classList.add('text-espresso', 'font-bold', 'bg-sage-light/70');
+          btn.classList.remove('text-espresso-muted');
+        } else {
+          btn.classList.remove('text-espresso', 'font-bold', 'bg-sage-light/70');
+          btn.classList.add('text-espresso-muted');
+        }
+      });
+
+      // Mobile More Drawer items (remaining 6 sections)
+      const moreItems = NAV_ITEMS.filter(i => !['home', 'feelings', 'mood', 'colouring'].includes(i.id));
+      document.getElementById('mobile-more-links').innerHTML = moreItems.map(item => `
+        <button onclick="navigate('${item.id}'); toggleMoreDrawer(false);"
+          class="flex items-center gap-2.5 p-3 rounded-2xl border border-cream-dark ${currentSection === item.id ? 'bg-sage-light font-bold' : 'bg-white'} text-sm text-left">
+          <span class="text-lg">${item.icon}</span>
+          <span>${item.label}</span>
+        </button>
+      `).join('');
+    }
+
+    function toggleMoreDrawer(show) {
+      const d = document.getElementById('more-drawer');
+      if (show) d.classList.remove('hidden');
+      else d.classList.add('hidden');
+    }
+
+    function navigate(sectionId) {
+      // Stop ambient audio or timers if leaving feelings
+      if (currentSection === 'feelings' && sectionId !== 'feelings') {
+        stopBreathing();
+        stopAmbientAudio();
+      }
+      // Stop teddy physics loop if leaving teddy
+      if (currentSection === 'teddy' && sectionId !== 'teddy') {
+        stopTeddyLoop();
+      }
+      currentSection = sectionId;
+      renderNavigation();
+      renderSection(sectionId);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function renderSection(id) {
+      const container = document.getElementById('app-container');
+      switch (id) {
+        case 'home': renderHome(container); break;
+        case 'feelings': renderFeelings(container); break;
+        case 'mood': renderMoodGarden(container); break;
+        case 'colouring': renderColouringGarden(container); break;
+        case 'reading': renderReadingCorner(container); break;
+        case 'taylor': renderTaylorsWorld(container); break;
+        case 'teddy': renderKickTeddy(container); break;
+        case 'sunshine': renderDailySunshine(container); break;
+        case 'journal': renderJournal(container); break;
+        case 'joys': renderLittleJoys(container); break;
+        default: renderHome(container);
+      }
+    }
+
+    /* =========================================================================
+       SECTION 1: HOME – MY LITTLE UNIVERSE
+       ========================================================================= */
+    let homeDailyMsgIdx = Math.floor(Math.random() * SUNSHINE_MESSAGES.motivation.length);
+    let homeTinyIdx = Math.floor(Math.random() * TINY_SUGGESTIONS.length);
+    let homeQuickMood = '';
+
+    function renderHome(container) {
+      const msg = SUNSHINE_MESSAGES.motivation[homeDailyMsgIdx];
+      const tiny = TINY_SUGGESTIONS[homeTinyIdx];
+      const teddyPrefs = state.teddy || { variant: 'caramel', stressReleased: 0 };
+      const variantNames = { caramel: 'Classic Caramel', pink: 'Strawberry Pink', lavender: 'Lavender Plush', panda: 'Cozy Panda' };
+
+      container.innerHTML = `
+        <div class="space-y-6">
+          <!-- Welcome Banner -->
+          <div class="cottage-card p-6 sm:p-8 bg-gradient-to-br from-cream-warm via-white to-sage-light/40 relative overflow-hidden">
+            <div class="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <p class="text-xs uppercase tracking-widest text-sage-dark font-bold mb-1">Your Personal Sanctuary</p>
+                <h2 class="font-serif text-2xl sm:text-3xl font-bold text-espresso">
+                  Welcome to your little universe, <span class="text-sage-dark">${escapeHtml(state.userName)}</span> 🌸
+                </h2>
+                <p class="text-sm text-espresso-muted mt-1.5 max-w-xl">
+                  Take a slow breath. Everything here is yours—no rush, no pressure, just a peaceful corner of the internet.
+                </p>
+              </div>
+              <button onclick="openSettingsModal()" class="self-start sm:self-center px-3.5 py-2 rounded-xl bg-white border border-cream-dark text-xs font-semibold text-espresso-muted hover:text-espresso hover:border-sage transition">
+                ✏️ Edit Name
+              </button>
+            </div>
+          </div>
+
+          <!-- Daily Motivation & Tiny Suggestion -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div class="cottage-card p-5 bg-butter/20 border-butter/50 flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between mb-2">
+                  <span class="text-xs font-bold uppercase tracking-wider text-espresso-muted">☀️ Daily Sunshine</span>
+                  <div class="flex gap-1.5">
+                    <button onclick="saveSunshineMsg('${escapeHtml(msg).replace(/'/g, "\\'")}')" class="px-2.5 py-1 rounded-lg bg-white text-xs font-semibold hover:bg-butter/40 transition" title="Save to Favourites">💛 Save</button>
+                    <button onclick="homeDailyMsgIdx = (homeDailyMsgIdx + 1) % SUNSHINE_MESSAGES.motivation.length; renderHome(document.getElementById('app-container'))" class="px-2.5 py-1 rounded-lg bg-white text-xs font-semibold hover:bg-butter/40 transition">↻ New</button>
+                  </div>
+                </div>
+                <p class="font-serif italic text-lg text-espresso leading-relaxed">"${escapeHtml(msg)}"</p>
+              </div>
+            </div>
+
+            <div class="cottage-card p-5 bg-lavender/25 border-lavender/60 flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between mb-2">
+                  <span class="text-xs font-bold uppercase tracking-wider text-espresso-muted">✨ Today's Tiny Suggestion</span>
+                  <button onclick="homeTinyIdx = (homeTinyIdx + 1) % TINY_SUGGESTIONS.length; renderHome(document.getElementById('app-container'))" class="px-2.5 py-1 rounded-lg bg-white text-xs font-semibold hover:bg-lavender/40 transition">↻ Another</button>
+                </div>
+                <p class="text-sm sm:text-base text-espresso leading-relaxed">${escapeHtml(tiny)}</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Quick Mood Check-in & Live Garden Mini-Preview -->
+          <div class="grid grid-cols-1 lg:grid-cols-5 gap-5">
+            <!-- Quick Mood Check-in -->
+            <div class="cottage-card p-5 lg:col-span-3 space-y-4">
+              <div class="flex items-center justify-between">
+                <h3 class="font-serif text-lg font-bold">🌼 Quick Mood Check-in</h3>
+                <button onclick="navigate('mood')" class="text-xs font-semibold text-sage-dark hover:underline">View Mood Garden →</button>
+              </div>
+              <div class="grid grid-cols-4 gap-2">
+                ${MOODS.map(m => `
+                  <button onclick="homeQuickMood='${m.id}'; renderHome(document.getElementById('app-container'))"
+                    class="p-2 rounded-xl border text-center transition ${homeQuickMood === m.id ? 'border-sage bg-sage-light/60 scale-105 font-bold' : 'border-cream-dark bg-cream/50 hover:bg-cream-warm'}">
+                    <div class="text-xl">${m.icon}</div>
+                    <div class="text-xs mt-0.5">${m.label}</div>
+                  </button>
+                `).join('')}
+              </div>
+              <div class="flex gap-2">
+                <input id="home-mood-note" type="text" placeholder="Optional little note about today..." class="flex-1 px-3.5 py-2 rounded-xl border border-cream-dark bg-cream/40 text-sm focus:outline-none focus:ring-2 focus:ring-sage" />
+                <button onclick="saveQuickMood()" class="px-4 py-2 rounded-xl bg-sage text-white text-sm font-semibold hover:bg-sage-dark transition">Log</button>
+              </div>
+            </div>
+
+            <!-- Kick the Teddy Bear Quick-Launch Card -->
+            <div class="cottage-card p-5 lg:col-span-2 flex flex-col justify-between bg-gradient-to-br from-peach/20 via-white to-butter/25 border-peach/50">
+              <div class="flex items-center justify-between mb-2">
+                <h3 class="font-serif text-lg font-bold">🧸 Kick the Teddy Bear</h3>
+                <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-white border border-cream-dark text-espresso-muted">${teddyPrefs.stressReleased || 0} bonks</span>
+              </div>
+              <div onclick="navigate('teddy')" class="cursor-pointer relative h-32 rounded-2xl overflow-hidden border border-peach/40 bg-gradient-to-b from-cream-warm to-peach/20 flex flex-col items-center justify-center gap-1 hover:scale-[1.02] transition">
+                <div class="text-5xl animate-sway select-none">🧸</div>
+                <span class="text-xs font-bold text-espresso">${variantNames[teddyPrefs.variant] || 'Classic Caramel'} is ready!</span>
+                <span class="text-[11px] text-espresso-muted">Fling, kick, pillow smack, or hug</span>
+              </div>
+              <button onclick="navigate('teddy')" class="mt-3 w-full py-2 rounded-xl bg-peach-dark text-white text-xs font-bold hover:opacity-90 transition">
+                Play Stress-Relief Sandbox →
+              </button>
+            </div>
+          </div>
+
+          <!-- Saved Favourite Things -->
+          <div class="cottage-card p-5 space-y-3">
+            <h3 class="font-serif text-lg font-bold">💛 Saved Favourite Things</h3>
+            <div class="flex flex-wrap gap-2">
+              ${state.favourites.map((fav, idx) => `
+                <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-cream-warm border border-cream-dark text-sm">
+                  <span>🌼 ${escapeHtml(fav)}</span>
+                  <button onclick="removeFavourite(${idx})" class="text-espresso-muted hover:text-espresso text-xs ml-1" aria-label="Remove">✕</button>
+                </span>
+              `).join('')}
+            </div>
+            <div class="flex gap-2 pt-1">
+              <input id="new-fav-input" type="text" placeholder="Add a little favourite thing (e.g., cinnamon rolls, rainy Sundays)..." class="flex-1 px-3.5 py-2 rounded-xl border border-cream-dark bg-cream/40 text-sm focus:outline-none focus:ring-2 focus:ring-sage" onkeydown="if(event.key==='Enter') addFavourite()" />
+              <button onclick="addFavourite()" class="px-4 py-2 rounded-xl bg-sage-light text-espresso text-sm font-semibold hover:bg-sage hover:text-white transition">Add</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function saveQuickMood() {
+      if (!homeQuickMood) {
+        showToast('Pick a mood flower first!', 'butter');
+        return;
+      }
+      const note = document.getElementById('home-mood-note').value.trim();
+      state.moods.unshift({
+        id: uid('m'),
+        date: new Date().toISOString().slice(0, 10),
+        mood: homeQuickMood,
+        note
+      });
+      homeQuickMood = '';
+      saveState();
+      showToast('Mood planted in your Mood Garden! 🌼');
+      renderHome(document.getElementById('app-container'));
+    }
+
+    function addFavourite() {
+      const inp = document.getElementById('new-fav-input');
+      const val = inp.value.trim();
+      if (!val) return;
+      state.favourites.push(val);
+      saveState();
+      renderHome(document.getElementById('app-container'));
+    }
+
+    function removeFavourite(idx) {
+      state.favourites.splice(idx, 1);
+      saveState();
+      renderHome(document.getElementById('app-container'));
+    }
+
+    /* =========================================================================
+       SECTION 7: KICK THE TEDDY BEAR – PHYSICS STRESS-RELIEF SANDBOX
+       ========================================================================= */
+    const TEDDY_VARIANTS = {
+      caramel: { name: 'Classic Caramel', body: '#C68B59', belly: '#E8C5A0', earInner: '#E8C5A0', snout: '#F5DFC6', nose: '#4A3F35', patch: null },
+      pink: { name: 'Strawberry Pink', body: '#F09CB4', belly: '#FCDCE5', earInner: '#FCDCE5', snout: '#FFF0F4', nose: '#6B3E4B', patch: null },
+      lavender: { name: 'Lavender Plush', body: '#B59FD9', belly: '#E5DCFA', earInner: '#E5DCFA', snout: '#F3EEFC', nose: '#4A3A63', patch: null },
+      panda: { name: 'Cozy Panda', body: '#F7F5F0', belly: '#FFFFFF', earInner: '#3B3632', snout: '#FFFFFF', nose: '#2C2825', patch: '#3B3632' }
+    };
+
+    const TEDDY_ROOMS = {
+      bedroom: { name: 'Pastel Bedroom', sky: '#FDF2F0', wall: '#F8E7E3', floor: '#E8D5C4', accent: '#DCD3EA' },
+      meadow: { name: 'Sunlit Meadow', sky: '#E3F2FD', wall: '#D8ECDC', floor: '#A6C49F', accent: '#F7E29B' },
+      starry: { name: 'Starry Night', sky: '#24294A', wall: '#323862', floor: '#46426B', accent: '#F7E29B' },
+      pillowfort: { name: 'Pillow Fort', sky: '#F5EFE6', wall: '#EFE4D4', floor: '#DFCBB2', accent: '#F2C4B3' }
+    };
+
+    const TEDDY_QUOTES = {
+      kick: ['Hey! Watch the fluff!', 'Wheee!', 'I am a stress ball now!', 'Okay, I deserved that...', 'To the moon!'],
+      pillow: ['Feather ambush!!', 'So soft yet so dramatic!', 'Fluff vs. Fluff!', 'Pillow fight champion!'],
+      squish: ['*squeak!*', 'I am 90% marshmallow!', 'Boop!', 'Squishy mode activated!'],
+      confetti: ['Party bonk! 🎉', 'Sparkles everywhere!', 'Confetti storm!', 'Wheee, glitter!'],
+      hug: ['Still love you though! 🤍', 'All patched up!', 'Besties forever!', 'Warmest hug ever!'],
+      grab: ['Whoa, up we go!', 'Don’t drop me—or do!', 'Flying bear!']
+    };
+
+    const COMIC_WORDS = ['POW!', 'BOING!', 'WHAM!', 'YEET!', 'BONK!'];
+
+    let teddyTool = 'grab';
+    let teddyRaf = null;
+    let teddyCanvas = null;
+    let teddyCtx = null;
+
+    // Physics state for the teddy bear
+    let bear = {
+      x: 240, y: 180, vx: 0, vy: 0,
+      r: 52, angle: 0, vAngle: 0,
+      scaleX: 1, scaleY: 1,
+      face: 'happy', // happy, dizzy, shocked, squished, flying, blushing
+      faceTimer: 0,
+      bandaid: false,
+      dizzyStars: 0,
+      dragging: false,
+      dragOffsetX: 0, dragOffsetY: 0,
+      lastMouseX: 0, lastMouseY: 0,
+      limbSwing: 0,
+      speech: '', speechTimer: 0
+    };
+
+    let teddyParticles = []; // feathers, confetti, hearts, comic bursts
+
+    function ensureTeddyState() {
+      if (!state.teddy) {
+        state.teddy = { variant: 'caramel', room: 'bedroom', stressReleased: 0, muted: false };
+      }
+    }
+
+    function stopTeddyLoop() {
+      if (teddyRaf) {
+        cancelAnimationFrame(teddyRaf);
+        teddyRaf = null;
+      }
+    }
+
+    // Synthesized Web Audio API Sound Effects for Teddy Sandbox
+    function playTeddySound(type) {
+      ensureTeddyState();
+      if (state.teddy.muted) return;
+      try {
+        ensureAudioCtx();
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        if (type === 'squeak') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(620, now);
+          osc.frequency.exponentialRampToValueAtTime(1180, now + 0.09);
+          osc.frequency.exponentialRampToValueAtTime(750, now + 0.16);
+          gain.gain.setValueAtTime(0.14, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+          osc.start(now); osc.stop(now + 0.19);
+        } else if (type === 'boing') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(180, now);
+          osc.frequency.exponentialRampToValueAtTime(460, now + 0.14);
+          osc.frequency.exponentialRampToValueAtTime(220, now + 0.28);
+          gain.gain.setValueAtTime(0.2, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+          osc.start(now); osc.stop(now + 0.31);
+        } else if (type === 'thud') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(140, now);
+          osc.frequency.exponentialRampToValueAtTime(48, now + 0.12);
+          gain.gain.setValueAtTime(0.18, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+          osc.start(now); osc.stop(now + 0.15);
+        } else if (type === 'poof') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(260, now);
+          osc.frequency.exponentialRampToValueAtTime(90, now + 0.18);
+          gain.gain.setValueAtTime(0.16, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+          osc.start(now); osc.stop(now + 0.21);
+        } else if (type === 'pop') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(320, now);
+          osc.frequency.exponentialRampToValueAtTime(920, now + 0.07);
+          gain.gain.setValueAtTime(0.18, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+          osc.start(now); osc.stop(now + 0.11);
+        } else if (type === 'chime') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(523.25, now);
+          osc.frequency.setValueAtTime(659.25, now + 0.12);
+          osc.frequency.setValueAtTime(783.99, now + 0.24);
+          gain.gain.setValueAtTime(0.12, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.65);
+          osc.start(now); osc.stop(now + 0.68);
+        }
+      } catch (e) { /* Ignore audio errors if blocked */ }
+    }
+
+    function renderKickTeddy(container) {
+      ensureTeddyState();
+      stopTeddyLoop();
+
+      const tools = [
+        { id: 'grab', label: 'Grab & Fling', icon: '✋' },
+        { id: 'kick', label: 'Kick', icon: '💥' },
+        { id: 'pillow', label: 'Pillow Smack', icon: '🪶' },
+        { id: 'squish', label: 'Squish / Poke', icon: '🫧' },
+        { id: 'confetti', label: 'Confetti Cannon', icon: '🎉' },
+        { id: 'hug', label: 'Hug & Patch Up', icon: '🤍' }
+      ];
+
+      container.innerHTML = `
+        <div class="space-y-5">
+          <!-- Header & Counter -->
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="font-serif text-2xl sm:text-3xl font-bold">Kick the Teddy Bear 🧸</h2>
+              <p class="text-sm text-espresso-muted">A soft, bouncy physics sandbox to fling, smack, squish, or hug away your stress.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <div class="px-3.5 py-1.5 rounded-xl bg-butter/40 border border-butter-dark/40 text-xs font-bold text-espresso">
+                ✨ Stress Released: <span id="stress-count">${state.teddy.stressReleased}</span>
+              </div>
+              <button onclick="toggleTeddyMute()" class="px-3 py-1.5 rounded-xl bg-white border border-cream-dark text-xs font-semibold hover:bg-cream-warm transition">
+                ${state.teddy.muted ? '🔇 Muted' : '🔊 Sound On'}
+              </button>
+              <button onclick="resetTeddyRoom()" class="px-3 py-1.5 rounded-xl bg-cream-warm border border-cream-dark text-xs font-semibold hover:bg-peach/40 transition">
+                ↺ Reset Room
+              </button>
+            </div>
+          </div>
+
+          <!-- Interactive Tools Toolbar -->
+          <div class="cottage-card p-3 flex flex-wrap gap-2 justify-center sm:justify-start">
+            ${tools.map(t => `
+              <button onclick="teddyTool='${t.id}'; renderKickTeddy(document.getElementById('app-container'))"
+                class="px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 ${teddyTool === t.id ? 'bg-sage text-white shadow-sm scale-105' : 'bg-cream-warm text-espresso hover:bg-sage-light/60'}">
+                <span class="text-base">${t.icon}</span><span>${t.label}</span>
+              </button>
+            `).join('')}
+          </div>
+
+          <!-- Physics Sandbox Canvas -->
+          <div class="cottage-card p-2 sm:p-3 bg-cream-warm/60">
+            <div class="relative rounded-2xl overflow-hidden border-2 border-cream-dark touch-none">
+              <canvas id="teddy-canvas" class="w-full h-[380px] sm:h-[430px] block cursor-pointer"></canvas>
+            </div>
+          </div>
+
+          <!-- Customization Controls (Teddy Variant & Room Theme) -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="cottage-card p-4 space-y-2.5">
+              <h3 class="font-serif font-bold text-sm">🧸 Choose Your Plushie</h3>
+              <div class="flex flex-wrap gap-2">
+                ${Object.entries(TEDDY_VARIANTS).map(([k, v]) => `
+                  <button onclick="state.teddy.variant='${k}'; saveState(); renderKickTeddy(document.getElementById('app-container'))"
+                    class="px-3 py-1.5 rounded-xl text-xs font-semibold border transition flex items-center gap-1.5 ${state.teddy.variant === k ? 'bg-sage-light border-sage font-bold' : 'bg-white border-cream-dark'}">
+                    <span class="w-3 h-3 rounded-full border border-espresso/20" style="background:${v.body}"></span>
+                    <span>${v.name}</span>
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+
+            <div class="cottage-card p-4 space-y-2.5">
+              <h3 class="font-serif font-bold text-sm">🏡 Room Background</h3>
+              <div class="flex flex-wrap gap-2">
+                ${Object.entries(TEDDY_ROOMS).map(([k, r]) => `
+                  <button onclick="state.teddy.room='${k}'; saveState(); renderKickTeddy(document.getElementById('app-container'))"
+                    class="px-3 py-1.5 rounded-xl text-xs font-semibold border transition ${state.teddy.room === k ? 'bg-lavender/50 border-lavender-dark font-bold' : 'bg-white border-cream-dark'}">
+                    ${r.name}
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      initTeddyCanvas();
+    }
+
+    function toggleTeddyMute() {
+      ensureTeddyState();
+      state.teddy.muted = !state.teddy.muted;
+      saveState();
+      renderKickTeddy(document.getElementById('app-container'));
+    }
+
+    function resetTeddyRoom() {
+      if (!teddyCanvas) return;
+      bear.x = teddyCanvas.width / 2;
+      bear.y = teddyCanvas.height / 2 - 20;
+      bear.vx = 0; bear.vy = 0;
+      bear.angle = 0; bear.vAngle = 0;
+      bear.scaleX = 1; bear.scaleY = 1;
+      bear.face = 'happy';
+      bear.bandaid = false;
+      bear.dizzyStars = 0;
+      bear.speech = 'Fresh & fluffy again!';
+      bear.speechTimer = 110;
+      teddyParticles = [];
+      playTeddySound('chime');
+    }
+
+    function incrementStress(amount = 1) {
+      ensureTeddyState();
+      state.teddy.stressReleased = (state.teddy.stressReleased || 0) + amount;
+      saveState();
+      const el = document.getElementById('stress-count');
+      if (el) el.textContent = state.teddy.stressReleased;
+    }
+
+    function setBearSpeech(category) {
+      const list = TEDDY_QUOTES[category] || TEDDY_QUOTES.kick;
+      bear.speech = list[Math.floor(Math.random() * list.length)];
+      bear.speechTimer = 115;
+    }
+
+    function spawnParticles(type, x, y, count = 14) {
+      const pastelColors = ['#F2C4B3', '#F7E29B', '#8FA88B', '#DCD3EA', '#84B6D6', '#F2A6C0'];
+      if (type === 'comic') {
+        teddyParticles.push({
+          type: 'comic',
+          x, y,
+          text: COMIC_WORDS[Math.floor(Math.random() * COMIC_WORDS.length)],
+          color: pastelColors[Math.floor(Math.random() * pastelColors.length)],
+          life: 42, maxLife: 42, scale: 0.5
+        });
+        return;
+      }
+      for (let i = 0; i < count; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = type === 'heart' ? (1 + Math.random() * 2) : (2.5 + Math.random() * 6.5);
+        teddyParticles.push({
+          type,
+          x, y,
+          vx: Math.cos(ang) * spd,
+          vy: type === 'heart' ? -(1.5 + Math.random() * 2.5) : Math.sin(ang) * spd - 2,
+          rot: Math.random() * Math.PI * 2,
+          vRot: (Math.random() - 0.5) * 0.2,
+          size: type === 'feather' ? (9 + Math.random() * 7) : (5 + Math.random() * 6),
+          color: type === 'feather' ? '#FFFFFF' : pastelColors[Math.floor(Math.random() * pastelColors.length)],
+          life: 65 + Math.random() * 35,
+          maxLife: 100
+        });
+      }
+    }
+
+    function initTeddyCanvas() {
+      teddyCanvas = document.getElementById('teddy-canvas');
+      if (!teddyCanvas) return;
+      teddyCtx = teddyCanvas.getContext('2d');
+
+      const resize = () => {
+        if (!teddyCanvas) return;
+        teddyCanvas.width = teddyCanvas.offsetWidth;
+        teddyCanvas.height = teddyCanvas.offsetHeight;
+        bear.x = Math.min(Math.max(bear.r, bear.x), teddyCanvas.width - bear.r);
+        bear.y = Math.min(Math.max(bear.r, bear.y), teddyCanvas.height - bear.r - 20);
+      };
+      resize();
+
+      const getPos = (e) => {
+        const rect = teddyCanvas.getBoundingClientRect();
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+        return { x: clientX - rect.left, y: clientY - rect.top };
+      };
+
+      const onDown = (e) => {
+        e.preventDefault();
+        const pos = getPos(e);
+        const dx = pos.x - bear.x;
+        const dy = pos.y - bear.y;
+        const dist = Math.hypot(dx, dy);
+        const hitBear = dist <= bear.r * 1.45;
+
+        if (teddyTool === 'grab') {
+          if (hitBear) {
+            bear.dragging = true;
+            bear.dragOffsetX = bear.x - pos.x;
+            bear.dragOffsetY = bear.y - pos.y;
+            bear.lastMouseX = pos.x;
+            bear.lastMouseY = pos.y;
+            bear.vx = 0; bear.vy = 0;
+            bear.face = 'flying';
+            bear.faceTimer = 60;
+            setBearSpeech('grab');
+            playTeddySound('squeak');
+          }
+        } else if (teddyTool === 'kick') {
+          const dirX = hitBear ? (bear.x - pos.x || (Math.random() - 0.5) * 20) : (bear.x - pos.x);
+          const norm = Math.hypot(dirX, bear.y - pos.y) || 1;
+          bear.vx = (dirX / norm) * 18 + (Math.random() - 0.5) * 6;
+          bear.vy = -15 - Math.random() * 6;
+          bear.vAngle = (bear.vx > 0 ? 1 : -1) * (0.25 + Math.random() * 0.2);
+          bear.scaleX = 1.35; bear.scaleY = 0.72;
+          bear.face = 'shocked'; bear.faceTimer = 70;
+          bear.bandaid = true;
+          bear.dizzyStars = 90;
+          spawnParticles('comic', bear.x, bear.y - 20, 1);
+          spawnParticles('confetti', bear.x, bear.y, 10);
+          setBearSpeech('kick');
+          playTeddySound('boing');
+          incrementStress(1);
+        } else if (teddyTool === 'pillow') {
+          bear.vx = (pos.x < bear.x ? 1 : -1) * (12 + Math.random() * 5);
+          bear.vy = -10 - Math.random() * 4;
+          bear.vAngle = (Math.random() - 0.5) * 0.35;
+          bear.scaleX = 1.28; bear.scaleY = 0.76;
+          bear.face = 'dizzy'; bear.faceTimer = 85;
+          bear.dizzyStars = 100;
+          spawnParticles('feather', bear.x, bear.y, 22);
+          setBearSpeech('pillow');
+          playTeddySound('poof');
+          incrementStress(1);
+        } else if (teddyTool === 'squish') {
+          bear.scaleX = 1.45; bear.scaleY = 0.6;
+          bear.vy = -5;
+          bear.face = 'squished'; bear.faceTimer = 55;
+          setBearSpeech('squish');
+          playTeddySound('squeak');
+          incrementStress(1);
+        } else if (teddyTool === 'confetti') {
+          const angle = Math.atan2(bear.y - pos.y, bear.x - pos.x);
+          bear.vx += Math.cos(angle) * 14;
+          bear.vy += Math.sin(angle) * 14 - 6;
+          bear.vAngle += (Math.random() - 0.5) * 0.3;
+          bear.face = 'flying'; bear.faceTimer = 65;
+          spawnParticles('confetti', pos.x, pos.y, 32);
+          setBearSpeech('confetti');
+          playTeddySound('pop');
+          incrementStress(1);
+        } else if (teddyTool === 'hug') {
+          bear.vx *= 0.2; bear.vy = -4; bear.vAngle = 0; bear.angle = 0;
+          bear.scaleX = 1.15; bear.scaleY = 0.92;
+          bear.face = 'blushing'; bear.faceTimer = 110;
+          bear.bandaid = false;
+          bear.dizzyStars = 0;
+          spawnParticles('heart', bear.x, bear.y - 25, 12);
+          setBearSpeech('hug');
+          playTeddySound('chime');
+        }
+      };
+
+      const onMove = (e) => {
+        if (!bear.dragging) return;
+        e.preventDefault();
+        const pos = getPos(e);
+        bear.vx = (pos.x - bear.lastMouseX) * 1.15;
+        bear.vy = (pos.y - bear.lastMouseY) * 1.15;
+        bear.x = pos.x + bear.dragOffsetX;
+        bear.y = pos.y + bear.dragOffsetY;
+        bear.lastMouseX = pos.x;
+        bear.lastMouseY = pos.y;
+      };
+
+      const onUp = () => {
+        if (bear.dragging) {
+          bear.dragging = false;
+          bear.vAngle = bear.vx * 0.025;
+          if (Math.hypot(bear.vx, bear.vy) > 6) {
+            bear.face = 'flying';
+            bear.faceTimer = 60;
+            incrementStress(1);
+          }
+        }
+      };
+
+      teddyCanvas.addEventListener('mousedown', onDown);
+      window.addEventListener('mousemove', onMove);
+      window.addEventListener('mouseup', onUp);
+      teddyCanvas.addEventListener('touchstart', onDown, { passive: false });
+      teddyCanvas.addEventListener('touchmove', onMove, { passive: false });
+      window.addEventListener('touchend', onUp);
+
+      teddyLoop();
+    }
+
+    function teddyLoop() {
+      if (!teddyCanvas || !teddyCtx || currentSection !== 'teddy') {
+        stopTeddyLoop();
+        return;
+      }
+      updateTeddyPhysics();
+      drawTeddyScene();
+      teddyRaf = requestAnimationFrame(teddyLoop);
+    }
+
+    function updateTeddyPhysics() {
+      const W = teddyCanvas.width;
+      const H = teddyCanvas.height;
+      const floorY = H - 24;
+
+      if (!bear.dragging) {
+        bear.vy += 0.52; // Gravity
+        bear.x += bear.vx;
+        bear.y += bear.vy;
+        bear.angle += bear.vAngle;
+        bear.vx *= 0.992;
+        bear.vAngle *= 0.985;
+
+        // Floor bounce
+        if (bear.y + bear.r > floorY) {
+          bear.y = floorY - bear.r;
+          if (Math.abs(bear.vy) > 3.5) {
+            bear.scaleX = 1.25; bear.scaleY = 0.78;
+            playTeddySound('thud');
+          }
+          bear.vy = -bear.vy * 0.62;
+          bear.vx *= 0.88;
+          if (Math.abs(bear.vy) < 1.2) bear.vy = 0;
+        }
+        // Ceiling bounce
+        if (bear.y - bear.r < 12) {
+          bear.y = 12 + bear.r;
+          bear.vy = -bear.vy * 0.7;
+          bear.scaleX = 1.2; bear.scaleY = 0.82;
+          playTeddySound('thud');
+        }
+        // Wall bounces
+        if (bear.x + bear.r > W - 12) {
+          bear.x = W - 12 - bear.r;
+          bear.vx = -bear.vx * 0.72;
+          bear.vAngle = -bear.vAngle * 0.8;
+          bear.scaleX = 0.8; bear.scaleY = 1.22;
+          if (Math.abs(bear.vx) > 4) playTeddySound('thud');
+        }
+        if (bear.x - bear.r < 12) {
+          bear.x = 12 + bear.r;
+          bear.vx = -bear.vx * 0.72;
+          bear.vAngle = -bear.vAngle * 0.8;
+          bear.scaleX = 0.8; bear.scaleY = 1.22;
+          if (Math.abs(bear.vx) > 4) playTeddySound('thud');
+        }
+      }
+
+      // Spring back squash & stretch smoothly
+      bear.scaleX += (1 - bear.scaleX) * 0.16;
+      bear.scaleY += (1 - bear.scaleY) * 0.16;
+
+      // Gently upright the bear when resting on the floor
+      if (!bear.dragging && Math.abs(bear.vx) < 0.8 && Math.abs(bear.vy) < 0.8) {
+        bear.angle *= 0.9;
+      }
+
+      // Floppy limbs react to velocity
+      const targetSwing = Math.max(-0.8, Math.min(0.8, (bear.vy - bear.vx * 0.3) * 0.05));
+      bear.limbSwing += (targetSwing - bear.limbSwing) * 0.2;
+
+      if (bear.faceTimer > 0) {
+        bear.faceTimer--;
+        if (bear.faceTimer === 0) bear.face = 'happy';
+      }
+      if (bear.dizzyStars > 0) bear.dizzyStars--;
+      if (bear.speechTimer > 0) bear.speechTimer--;
+
+      // Update particles
+      for (let i = teddyParticles.length - 1; i >= 0; i--) {
+        const p = teddyParticles[i];
+        p.life--;
+        if (p.type === 'comic') {
+          p.scale += (1.15 - p.scale) * 0.2;
+        } else {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.rot += p.vRot;
+          if (p.type === 'feather') {
+            p.vy += 0.04;
+            p.vx *= 0.96;
+            p.x += Math.sin(p.life * 0.15) * 0.7;
+          } else if (p.type === 'confetti') {
+            p.vy += 0.14;
+            p.vx *= 0.98;
+          }
+        }
+        if (p.life <= 0) teddyParticles.splice(i, 1);
+      }
+    }
+
+    function drawTeddyScene() {
+      const ctx = teddyCtx;
+      const W = teddyCanvas.width;
+      const H = teddyCanvas.height;
+      const room = TEDDY_ROOMS[state.teddy.room] || TEDDY_ROOMS.bedroom;
+      const v = TEDDY_VARIANTS[state.teddy.variant] || TEDDY_VARIANTS.caramel;
+
+      // 1. Background Room
+      const grad = ctx.createLinearGradient(0, 0, 0, H);
+      grad.addColorStop(0, room.sky);
+      grad.addColorStop(0.75, room.wall);
+      grad.addColorStop(1, room.floor);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, W, H);
+
+      // Subtle room details
+      ctx.fillStyle = room.floor;
+      ctx.fillRect(0, H - 28, W, 28);
+      if (state.teddy.room === 'starry') {
+        ctx.fillStyle = 'rgba(247, 226, 155, 0.7)';
+        for (let i = 0; i < 18; i++) {
+          ctx.beginPath();
+          ctx.arc((i * 73) % W, (i * 41) % (H - 80), (i % 2) + 1.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else {
+        // Soft decorative window / bunting accent
+        ctx.fillStyle = 'rgba(255,255,255,0.45)';
+        ctx.beginPath();
+        ctx.roundRect(W / 2 - 55, 28, 110, 80, 16);
+        ctx.fill();
+      }
+
+      // Ground shadow under bear
+      const shadowScale = Math.max(0.35, 1 - (H - 24 - bear.y) / H);
+      ctx.fillStyle = 'rgba(74, 63, 53, 0.14)';
+      ctx.beginPath();
+      ctx.ellipse(bear.x, H - 18, bear.r * shadowScale * 0.9, 9 * shadowScale, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 2. Draw Articulated Plush Teddy Bear
+      ctx.save();
+      ctx.translate(bear.x, bear.y);
+      ctx.rotate(bear.angle);
+      ctx.scale(bear.scaleX, bear.scaleY);
+
+      // Floppy Ears
+      const drawEar = (ex, ey) => {
+        ctx.fillStyle = v.patch || v.body;
+        ctx.beginPath(); ctx.arc(ex, ey, 16, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = v.earInner;
+        ctx.beginPath(); ctx.arc(ex, ey, 9, 0, Math.PI * 2); ctx.fill();
+      };
+      drawEar(-26, -38 + bear.limbSwing * 5);
+      drawEar(26, -38 - bear.limbSwing * 5);
+
+      // Floppy Arms
+      ctx.fillStyle = v.patch || v.body;
+      ctx.save(); ctx.translate(-34, 6); ctx.rotate(-0.5 + bear.limbSwing);
+      ctx.beginPath(); ctx.ellipse(0, 10, 13, 21, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+
+      ctx.save(); ctx.translate(34, 6); ctx.rotate(0.5 - bear.limbSwing);
+      ctx.beginPath(); ctx.ellipse(0, 10, 13, 21, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+
+      // Floppy Legs
+      ctx.save(); ctx.translate(-22, 36); ctx.rotate(0.2 + bear.limbSwing * 0.6);
+      ctx.beginPath(); ctx.ellipse(0, 8, 15, 19, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+
+      ctx.save(); ctx.translate(22, 36); ctx.rotate(-0.2 - bear.limbSwing * 0.6);
+      ctx.beginPath(); ctx.ellipse(0, 8, 15, 19, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+
+      // Round Plush Torso
+      ctx.fillStyle = v.body;
+      ctx.beginPath(); ctx.ellipse(0, 18, 34, 32, 0, 0, Math.PI * 2); ctx.fill();
+      // Belly Patch
+      ctx.fillStyle = v.belly;
+      ctx.beginPath(); ctx.ellipse(0, 21, 20, 18, 0, 0, Math.PI * 2); ctx.fill();
+
+      // Head
+      ctx.fillStyle = v.body;
+      ctx.beginPath(); ctx.arc(0, -16, 32, 0, Math.PI * 2); ctx.fill();
+
+      // Panda eye patches if panda
+      if (v.patch) {
+        ctx.fillStyle = v.patch;
+        ctx.beginPath(); ctx.ellipse(-12, -20, 8, 6, -0.3, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(12, -20, 8, 6, 0.3, 0, Math.PI * 2); ctx.fill();
+      }
+
+      // Snout
+      ctx.fillStyle = v.snout;
+      ctx.beginPath(); ctx.ellipse(0, -9, 13, 10, 0, 0, Math.PI * 2); ctx.fill();
+
+      // Nose
+      ctx.fillStyle = v.nose;
+      ctx.beginPath(); ctx.ellipse(0, -12, 5, 3.5, 0, 0, Math.PI * 2); ctx.fill();
+
+      // Dynamic Expressive Face
+      ctx.strokeStyle = v.patch ? '#FFFFFF' : '#4A3F35';
+      ctx.fillStyle = v.patch ? '#FFFFFF' : '#4A3F35';
+      ctx.lineWidth = 2.4;
+      ctx.lineCap = 'round';
+
+      if (bear.face === 'dizzy') {
+        // X eyes
+        [-12, 12].forEach(ex => {
+          ctx.beginPath();
+          ctx.moveTo(ex - 4, -24); ctx.lineTo(ex + 4, -16);
+          ctx.moveTo(ex + 4, -24); ctx.lineTo(ex - 4, -16);
+          ctx.stroke();
+        });
+      } else if (bear.face === 'squished') {
+        // > < eyes
+        ctx.beginPath();
+        ctx.moveTo(-16, -23); ctx.lineTo(-9, -20); ctx.lineTo(-16, -17);
+        ctx.moveTo(16, -23); ctx.lineTo(9, -20); ctx.lineTo(16, -17);
+        ctx.stroke();
+      } else if (bear.face === 'shocked' || bear.face === 'flying') {
+        // Wide O eyes
+        [-12, 12].forEach(ex => {
+          ctx.beginPath(); ctx.arc(ex, -20, 4.5, 0, Math.PI * 2); ctx.fill();
+        });
+        ctx.strokeStyle = '#4A3F35';
+        ctx.beginPath(); ctx.arc(0, -4, 4, 0, Math.PI * 2); ctx.stroke();
+      } else {
+        // Happy / Blushing eyes
+        [-12, 12].forEach(ex => {
+          ctx.beginPath(); ctx.arc(ex, -20, 3.5, 0, Math.PI * 2); ctx.fill();
+        });
+        // Smile
+        ctx.strokeStyle = '#4A3F35';
+        ctx.beginPath(); ctx.arc(0, -7, 5, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+      }
+
+      // Rosy cheeks when blushing or happy
+      if (bear.face === 'blushing' || bear.face === 'happy') {
+        ctx.fillStyle = bear.face === 'blushing' ? 'rgba(242, 130, 150, 0.65)' : 'rgba(242, 166, 192, 0.35)';
+        ctx.beginPath(); ctx.arc(-19, -12, 5.5, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(19, -12, 5.5, 0, Math.PI * 2); ctx.fill();
+      }
+
+      // Cute Band-Aid after a big kick
+      if (bear.bandaid) {
+        ctx.save();
+        ctx.translate(15, -32);
+        ctx.rotate(0.4);
+        ctx.fillStyle = '#F5DFC6';
+        ctx.strokeStyle = '#D9B88F';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.roundRect(-8, -3.5, 16, 7, 3); ctx.fill(); ctx.stroke();
+        ctx.restore();
+      }
+
+      // Orbiting Dizzy Stars
+      if (bear.dizzyStars > 0) {
+        const t = Date.now() * 0.008;
+        ctx.font = '14px sans-serif';
+        ctx.fillText('⭐', Math.cos(t) * 26 - 7, -48 + Math.sin(t) * 6);
+        ctx.fillText('✨', Math.cos(t + Math.PI) * 26 - 7, -48 + Math.sin(t + Math.PI) * 6);
+      }
+
+      ctx.restore();
+
+      // 3. Draw Particles (Feathers, Confetti, Hearts, Comic Starbursts)
+      teddyParticles.forEach(p => {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+        ctx.translate(p.x, p.y);
+        if (p.type === 'comic') {
+          ctx.scale(p.scale, p.scale);
+          ctx.fillStyle = p.color;
+          ctx.strokeStyle = '#4A3F35';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.roundRect(-38, -18, 76, 36, 12);
+          ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#4A3F35';
+          ctx.font = 'bold 16px Nunito, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(p.text, 0, 1);
+        } else if (p.type === 'feather') {
+          ctx.rotate(p.rot);
+          ctx.fillStyle = '#FFFFFF';
+          ctx.beginPath();
+          ctx.ellipse(0, 0, p.size, p.size * 0.4, 0, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (p.type === 'heart') {
+          ctx.font = '18px sans-serif';
+          ctx.fillText('🤍', -9, 6);
+        } else {
+          ctx.rotate(p.rot);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.65);
+        }
+        ctx.restore();
+      });
+
+      // 4. Expressive Comic Speech Bubble
+      if (bear.speechTimer > 0 && bear.speech) {
+        ctx.save();
+        ctx.font = 'bold 13px Nunito, sans-serif';
+        const tw = ctx.measureText(bear.speech).width;
+        const bx = Math.min(Math.max(tw / 2 + 20, bear.x), W - tw / 2 - 20);
+        const by = Math.max(36, bear.y - bear.r - 28);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.strokeStyle = '#EAE2D3';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(bx - tw / 2 - 14, by - 16, tw + 28, 30, 14);
+        ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#4A3F35';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(bear.speech, bx, by - 1);
+        ctx.restore();
+      }
+    }
+
+    /* =========================================================================
+       SECTION 8: DAILY SUNSHINE – DAILY POSITIVITY
+       ========================================================================= */
+    let sunshineCat = 'motivation';
+    let sunshineIdx = 0;
+
+    function renderDailySunshine(container) {
+      const cats = [
+        { id: 'motivation', label: '☀️ Motivation' },
+        { id: 'compliments', label: '🌸 Compliments' },
+        { id: 'affirmations', label: '💜 Affirmations' },
+        { id: 'kindness', label: '🤍 Kindness' },
+        { id: 'activities', label: '🌼 Tiny Activities' }
+      ];
+      const list = SUNSHINE_MESSAGES[sunshineCat];
+      const currentMsg = list[sunshineIdx % list.length];
+
+      container.innerHTML = `
+        <div class="space-y-6">
+          <div>
+            <h2 class="font-serif text-2xl sm:text-3xl font-bold">Daily Sunshine ☀️</h2>
+            <p class="text-sm text-espresso-muted">Warm, natural words of encouragement whenever you need a little light.</p>
+          </div>
+
+          <div class="flex flex-wrap gap-2">
+            ${cats.map(c => `
+              <button onclick="sunshineCat='${c.id}'; sunshineIdx=0; renderDailySunshine(document.getElementById('app-container'))"
+                class="px-3.5 py-2 rounded-xl text-xs font-semibold ${sunshineCat === c.id ? 'bg-butter text-espresso font-bold' : 'bg-white border border-cream-dark'}">${c.label}</button>
+            `).join('')}
+          </div>
+
+          <div class="cottage-card p-8 text-center bg-gradient-to-br from-butter/25 via-white to-peach/20 space-y-5">
+            <p class="font-serif italic text-xl sm:text-2xl text-espresso leading-relaxed max-w-2xl mx-auto">
+              "${escapeHtml(currentMsg)}"
+            </p>
+            <div class="flex justify-center gap-3">
+              <button onclick="sunshineIdx++; renderDailySunshine(document.getElementById('app-container'))" class="px-5 py-2.5 rounded-xl bg-butter text-espresso text-sm font-bold hover:bg-butter-dark transition">✨ Draw Another Message</button>
+              <button onclick="saveSunshineMsg('${escapeHtml(currentMsg).replace(/'/g, "\\'")}')" class="px-5 py-2.5 rounded-xl bg-white border border-cream-dark text-sm font-semibold hover:bg-sage-light transition">💛 Save to Favourites</button>
+            </div>
+          </div>
+
+          <div class="cottage-card p-5 space-y-3">
+            <h3 class="font-serif text-lg font-bold">Saved Sunshine (${state.savedSunshine.length})</h3>
+            <div class="space-y-2">
+              ${state.savedSunshine.map((m, i) => `
+                <div class="p-3.5 rounded-2xl bg-cream-warm/80 flex justify-between items-center gap-3 text-sm">
+                  <span class="font-serif italic">"${escapeHtml(m)}"</span>
+                  <button onclick="state.savedSunshine.splice(${i},1); saveState(); renderDailySunshine(document.getElementById('app-container'))" class="text-xs text-espresso-muted">✕</button>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function saveSunshineMsg(msg) {
+      if (!state.savedSunshine.includes(msg)) {
+        state.savedSunshine.unshift(msg);
+        saveState();
+        showToast('Saved to your Sunshine collection! ☀️');
+        if (currentSection === 'sunshine') renderDailySunshine(document.getElementById('app-container'));
+      } else {
+        showToast('Already in your Saved Sunshine 💛', 'butter');
+      }
+    }
+
+    /* =========================================================================
+       SECTION 9: MY JOURNAL – PERSONAL SPACE
+       ========================================================================= */
+    let journalTab = 'diary';
+    let journalSearch = '';
+    let journalMoodFilter = 'all';
+
+    function renderJournal(container) {
+      container.innerHTML = `
+        <div class="space-y-6">
+          <div>
+            <h2 class="font-serif text-2xl sm:text-3xl font-bold">My Journal 📖</h2>
+            <p class="text-sm text-espresso-muted">Your private diary, gratitude notes, and personal wish list.</p>
+          </div>
+
+          <div class="flex gap-2">
+            <button onclick="journalTab='diary'; renderJournal(document.getElementById('app-container'))" class="px-4 py-2 rounded-xl text-sm font-semibold ${journalTab === 'diary' ? 'bg-sage text-white' : 'bg-white border border-cream-dark'}">✍️ Diary Entries</button>
+            <button onclick="journalTab='goals'; renderJournal(document.getElementById('app-container'))" class="px-4 py-2 rounded-xl text-sm font-semibold ${journalTab === 'goals' ? 'bg-sage text-white' : 'bg-white border border-cream-dark'}">🌟 Goals & Wish List</button>
+          </div>
+
+          <div id="journal-stage"></div>
+        </div>
+      `;
+
+      const stage = document.getElementById('journal-stage');
+      if (journalTab === 'diary') {
+        const filtered = state.journal.filter(j => {
+          const matchesText = !journalSearch || (j.title + ' ' + j.content + ' ' + j.gratitude).toLowerCase().includes(journalSearch.toLowerCase());
+          const matchesMood = journalMoodFilter === 'all' || j.mood === journalMoodFilter;
+          return matchesText && matchesMood;
+        });
+
+        stage.innerHTML = `
+          <div class="space-y-5">
+            <!-- New Entry Form -->
+            <div class="cottage-card p-5 space-y-3">
+              <h3 class="font-serif text-lg font-bold">New Diary Entry</h3>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-sm">
+                <input id="j-title" placeholder="Entry Title..." class="sm:col-span-2 px-3.5 py-2 rounded-xl border border-cream-dark" />
+                <select id="j-mood" class="px-3 py-2 rounded-xl border border-cream-dark bg-white">
+                  ${MOODS.map(m => `<option value="${m.id}">${m.icon} ${m.label}</option>`).join('')}
+                </select>
+              </div>
+              <input id="j-grat" placeholder="One thing I'm grateful for today..." class="w-full px-3.5 py-2 rounded-xl border border-cream-dark text-sm bg-butter/10" />
+              <textarea id="j-body" rows="4" placeholder="Write freely..." class="w-full p-3.5 rounded-xl border border-cream-dark text-sm"></textarea>
+              <button onclick="saveJournalEntry()" class="px-5 py-2 rounded-xl bg-sage text-white text-sm font-semibold hover:bg-sage-dark transition">Save Private Entry</button>
+            </div>
+
+            <!-- Search & Filter -->
+            <div class="flex flex-col sm:flex-row gap-2">
+              <input type="text" value="${escapeHtml(journalSearch)}" oninput="journalSearch=this.value; renderJournal(document.getElementById('app-container'))" placeholder="Search past entries..." class="flex-1 px-3.5 py-2 rounded-xl border border-cream-dark bg-white text-sm" />
+              <select onchange="journalMoodFilter=this.value; renderJournal(document.getElementById('app-container'))" class="px-3 py-2 rounded-xl border border-cream-dark bg-white text-sm">
+                <option value="all">All Moods</option>
+                ${MOODS.map(m => `<option value="${m.id}" ${journalMoodFilter===m.id?'selected':''}>${m.icon} ${m.label}</option>`).join('')}
+              </select>
+            </div>
+
+            <!-- Entries List -->
+            <div class="space-y-3">
+              ${filtered.map(j => {
+                const mObj = MOODS.find(x => x.id === j.mood) || MOODS[1];
+                return `
+                  <div class="cottage-card p-5 space-y-2">
+                    <div class="flex justify-between items-start gap-2">
+                      <div>
+                        <h4 class="font-serif font-bold text-lg">${escapeHtml(j.title)}</h4>
+                        <div class="text-xs text-espresso-muted">${j.date} • ${mObj.icon} ${mObj.label}</div>
+                      </div>
+                      <button onclick="deleteJournalEntry('${j.id}')" class="text-xs px-2.5 py-1 rounded-lg bg-cream-warm hover:bg-peach/40">Delete</button>
+                    </div>
+                    ${j.gratitude ? `<p class="text-xs bg-butter/20 px-3 py-1.5 rounded-lg inline-block">💛 Grateful for: ${escapeHtml(j.gratitude)}</p>` : ''}
+                    <p class="text-sm text-espresso whitespace-pre-line leading-relaxed">${escapeHtml(j.content)}</p>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      } else {
+        stage.innerHTML = `
+          <div class="cottage-card p-5 space-y-4">
+            <h3 class="font-serif text-lg font-bold">🌟 Personal Goals & Wish List</h3>
+            <div class="flex gap-2">
+              <input id="goal-in" placeholder="Add a gentle goal or wish..." class="flex-1 px-3.5 py-2 rounded-xl border border-cream-dark text-sm" onkeydown="if(event.key==='Enter') addPersonalGoal()" />
+              <button onclick="addPersonalGoal()" class="px-4 py-2 rounded-xl bg-sage text-white text-sm font-semibold">Add</button>
+            </div>
+            <div class="space-y-2">
+              ${state.goals.map((g, i) => `
+                <div class="flex items-center justify-between p-3 rounded-xl bg-cream-warm/70">
+                  <label class="flex items-center gap-2.5 cursor-pointer text-sm ${g.done ? 'line-through text-espresso-muted' : ''}">
+                    <input type="checkbox" ${g.done ? 'checked' : ''} onchange="state.goals[${i}].done=!state.goals[${i}].done; saveState(); renderJournal(document.getElementById('app-container'))" class="accent-sage w-4 h-4" />
+                    <span>${escapeHtml(g.text)}</span>
+                  </label>
+                  <button onclick="state.goals.splice(${i},1); saveState(); renderJournal(document.getElementById('app-container'))" class="text-xs text-espresso-muted">✕</button>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    function saveJournalEntry() {
+      const title = document.getElementById('j-title').value.trim() || 'Untitled Reflection';
+      const content = document.getElementById('j-body').value.trim();
+      if (!content) { showToast('Write a few words before saving.', 'butter'); return; }
+      state.journal.unshift({
+        id: uid('j'),
+        title,
+        date: new Date().toISOString().slice(0, 10),
+        mood: document.getElementById('j-mood').value,
+        gratitude: document.getElementById('j-grat').value.trim(),
+        content
+      });
+      saveState();
+      showToast('Journal entry saved privately 📖');
+      renderJournal(document.getElementById('app-container'));
+    }
+
+    function deleteJournalEntry(id) {
+      state.journal = state.journal.filter(j => j.id !== id);
+      saveState();
+      renderJournal(document.getElementById('app-container'));
+    }
+
+    function addPersonalGoal() {
+      const inp = document.getElementById('goal-in');
+      if (!inp.value.trim()) return;
+      state.goals.unshift({ id: uid('gl'), text: inp.value.trim(), done: false });
+      saveState();
+      renderJournal(document.getElementById('app-container'));
+    }
+
+    /* =========================================================================
+       SECTION 10: LITTLE JOYS – MINI ACTIVITIES
+       ========================================================================= */
+    let memCards = [];
+    let memFlipped = [];
+    let memMatched = [];
+    const WORD_LIST = ['LAVENDER', 'SUNSHINE', 'BUTTERFLY', 'MEADOW', 'COTTAGE', 'BLOSSOM', 'TEACUP'];
+    let wordIdx = 0;
+
+    function initMemoryGame() {
+      const icons = ['🌸', '🌻', '🦋', '🌿', '🌷', '🍄'];
+      memCards = [...icons, ...icons].sort(() => Math.random() - 0.5);
+      memFlipped = [];
+      memMatched = [];
+    }
+    initMemoryGame();
+
+    function renderLittleJoys(container) {
+      const targetWord = WORD_LIST[wordIdx % WORD_LIST.length];
+      const scrambled = targetWord.split('').sort(() => 0.5 - Math.random()).join('');
+
+      container.innerHTML = `
+        <div class="space-y-6">
+          <div>
+            <h2 class="font-serif text-2xl sm:text-3xl font-bold">Little Joys 🦋</h2>
+            <p class="text-sm text-espresso-muted">Zero-pressure mini-activities for quiet, cozy moments.</p>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <!-- Cozy Botanical Memory Match -->
+            <div class="cottage-card p-5 space-y-3">
+              <div class="flex justify-between items-center">
+                <h3 class="font-serif text-lg font-bold">🌸 Botanical Memory Match</h3>
+                <button onclick="initMemoryGame(); renderLittleJoys(document.getElementById('app-container'))" class="px-3 py-1 rounded-lg bg-cream-warm text-xs font-semibold">Reset</button>
+              </div>
+              <div class="grid grid-cols-4 gap-2">
+                ${memCards.map((icon, i) => {
+                  const open = memFlipped.includes(i) || memMatched.includes(i);
+                  return `
+                    <button onclick="flipMemCard(${i})"
+                      class="h-16 rounded-2xl border text-2xl flex items-center justify-center transition ${open ? 'bg-butter/30 border-butter-dark' : 'bg-sage-light/50 border-sage/30 hover:bg-sage-light'}">
+                      ${open ? icon : '🌿'}
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+              ${memMatched.length === memCards.length ? '<p class="text-center text-sm font-bold text-sage-dark">✨ Lovely! You matched all the botanical pairs!</p>' : ''}
+            </div>
+
+            <!-- Interactive Dandelion & Firefly Meadow -->
+            <div class="cottage-card p-5 space-y-3">
+              <h3 class="font-serif text-lg font-bold">✨ Dandelion & Firefly Meadow</h3>
+              <p class="text-xs text-espresso-muted">Tap or click anywhere in the twilight meadow to scatter glowing seeds.</p>
+              <div id="firefly-box" onclick="scatterSparkles(event)"
+                class="relative h-56 rounded-2xl bg-gradient-to-b from-indigo-950 via-purple-900/80 to-emerald-950 overflow-hidden cursor-pointer select-none flex items-center justify-center">
+                <span class="text-white/40 text-xs pointer-events-none">Tap to make a wish ✨</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <!-- Calm Word Unscrambler -->
+            <div class="cottage-card p-5 space-y-3">
+              <h3 class="font-serif text-lg font-bold">🔤 Calm Word Unscrambler</h3>
+              <p class="text-xs text-espresso-muted">Unscramble this cozy nature word:</p>
+              <div class="text-2xl font-serif font-bold tracking-widest text-sage-dark bg-cream-warm py-3 rounded-xl text-center">${scrambled}</div>
+              <div class="flex gap-2">
+                <input id="word-guess" placeholder="Your guess..." class="flex-1 px-3 py-2 rounded-xl border border-cream-dark text-sm uppercase" />
+                <button onclick="checkWordGuess('${targetWord}')" class="px-4 py-2 rounded-xl bg-sage text-white text-xs font-semibold">Check</button>
+              </div>
+            </div>
+
+            <!-- Random Happiness Generator -->
+            <div class="cottage-card p-5 space-y-3 bg-butter/15 flex flex-col justify-between">
+              <div>
+                <h3 class="font-serif text-lg font-bold">🌻 Random Happiness Activity</h3>
+                <p id="rand-happy-out" class="text-sm text-espresso mt-2 italic">Tap below for a gentle, feel-good idea.</p>
+              </div>
+              <button onclick="document.getElementById('rand-happy-out').textContent='✨ '+TINY_SUGGESTIONS[Math.floor(Math.random()*TINY_SUGGESTIONS.length)]" class="self-start px-4 py-2 rounded-xl bg-butter text-espresso text-xs font-bold hover:bg-butter-dark transition">Surprise Me</button>
+            </div>
+          </div>
+
+          <!-- Personal Bucket List -->
+          <div class="cottage-card p-5 space-y-3">
+            <h3 class="font-serif text-lg font-bold">🧺 Personal Bucket List</h3>
+            <div class="flex gap-2">
+              <input id="bl-in" placeholder="Add a cozy dream or adventure..." class="flex-1 px-3.5 py-2 rounded-xl border border-cream-dark text-sm" onkeydown="if(event.key==='Enter') addBucketItem()" />
+              <button onclick="addBucketItem()" class="px-4 py-2 rounded-xl bg-sage text-white text-sm font-semibold">Add</button>
+            </div>
+            <div class="space-y-1.5">
+              ${state.bucketList.map((b, i) => `
+                <div class="flex items-center justify-between p-2.5 rounded-xl bg-cream-warm/70 text-sm">
+                  <label class="flex items-center gap-2.5 cursor-pointer ${b.done ? 'line-through text-espresso-muted' : ''}">
+                    <input type="checkbox" ${b.done ? 'checked' : ''} onchange="state.bucketList[${i}].done=!state.bucketList[${i}].done; saveState(); renderLittleJoys(document.getElementById('app-container'))" class="accent-sage w-4 h-4" />
+                    <span>${escapeHtml(b.text)}</span>
+                  </label>
+                  <button onclick="state.bucketList.splice(${i},1); saveState(); renderLittleJoys(document.getElementById('app-container'))" class="text-xs text-espresso-muted">✕</button>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function flipMemCard(idx) {
+      if (memFlipped.length === 2 || memFlipped.includes(idx) || memMatched.includes(idx)) return;
+      memFlipped.push(idx);
+      renderLittleJoys(document.getElementById('app-container'));
+      if (memFlipped.length === 2) {
+        const [a, b] = memFlipped;
+        if (memCards[a] === memCards[b]) {
+          memMatched.push(a, b);
+          memFlipped = [];
+          setTimeout(() => renderLittleJoys(document.getElementById('app-container')), 250);
+        } else {
+          setTimeout(() => {
+            memFlipped = [];
+            renderLittleJoys(document.getElementById('app-container'));
+          }, 700);
+        }
+      }
+    }
+
+    function scatterSparkles(e) {
+      const box = document.getElementById('firefly-box');
+      const rect = box.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      for (let i = 0; i < 6; i++) {
+        const sp = document.createElement('span');
+        sp.textContent = i % 2 === 0 ? '✨' : '🌼';
+        sp.className = 'absolute text-sm pointer-events-none animate-float-up';
+        sp.style.left = (x + (Math.random() * 40 - 20)) + 'px';
+        sp.style.top = (y + (Math.random() * 20 - 10)) + 'px';
+        box.appendChild(sp);
+        setTimeout(() => sp.remove(), 2500);
+      }
+    }
+
+    function checkWordGuess(target) {
+      const val = document.getElementById('word-guess').value.trim().toUpperCase();
+      if (val === target) {
+        showToast(`Yes! "${target}" 🌸`);
+        wordIdx++;
+        renderLittleJoys(document.getElementById('app-container'));
+      } else {
+        showToast('Not quite—try again gently!', 'butter');
+      }
+    }
+
+    function addBucketItem() {
+      const inp = document.getElementById('bl-in');
+      if (!inp.value.trim()) return;
+      state.bucketList.unshift({ id: uid('bl'), text: inp.value.trim(), done: false });
+      saveState();
+      renderLittleJoys(document.getElementById('app-container'));
+    }
+
+    /* =========================================================================
+       INITIALIZE APP
+       ========================================================================= */
+    window.addEventListener('DOMContentLoaded', () => {
+      renderNavigation();
+      renderSection('home');
+    });
+  </script>
 </body>
 </html>
